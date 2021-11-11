@@ -1,0 +1,9 @@
+Leggere a far riferimento a questo documento per le ciphersuite...
+si possno impostare anche il parametro di myTCPClient in quel modo
+ma è necessario ricompilare e documentare il build di libcryto e libssl
+ed attivare tutte le ciphers perchè ho l'impressione che alcune son disabilitate di default
+e poi è necessario avere una lista delle ciphers attive e la versione di openssl integrata
+in myTCPClient.
+
+http://www.openssl.org/docs/apps/ciphers.html
+

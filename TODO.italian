@@ -1,0 +1,397 @@
+=======================================================
+myTCPClient
+------------
+Universal TCP Client
+=======================================================
+
+This document lists the new features and improvements 
+included in upcoming releases. 
+
+Future Version :
+
+[0.0.6]
+
+=====================================================================================================================
+ status - description  
+---------------------------------------------------------------------------------------------------------------------
+ *done* - shutdown SSL (*BUG*: SSL_get_shutdown, SSL_put_shutdown e SSL_shutdown da studiare
+          perchè la shutdown con SSLv3 fallisce malgrado i 5 tentativi)
+
+          --azione-- 
+          ho inserito nella libreria /client/protocol/ssl/ssl.c
+          la funzione (SSL_put_shutdown) di settaggio del tipo di shutdown da eseguire (aspetta  
+          o non aspetta il peer) e la funzione per verificare lo stato nella modalità di debug (SSL_get_shutdown).  
+          Ho importato il tipo shutdown a 2. Ora però non riesco a riprodurre l'errore, devo usare 
+          openssl per riprodurre il server ssl.
+
+---------------------------------------------------------------------------------------------------------------------
+ *done* - La verifica della porta inizialmente era ritondata sia in 
+          client/common/output/output.c (function Uri2SingleFieldConnect) che in client/protocol/tcp/tcp.c (TCPConnect)
+          ora nella seconda funzione è stata eliminata perchè inutile, l'eventuale porta errata sarebbe comunque stata
+          individuata prima, in fase di controllo dell'input. Tale controllo però non va bene, non effettua test
+          numericità. 
+ 
+          $ src/frontend/myTCPClient.exe --connect ssl://www.telecomitalia.it:443A --ssl-version SSLv3 --debug +++http+++tcp
+          Universal Client TCP version 0.0.5
+          Raffaele Granito (c) 2008-2009 Licence GPLv2
+          TCP::Resolving hostname... done.
+          +Host [www.telecomitalia.it] => IP [10.37.57.62]
+          TCP::Opening the socket... done.
+          TCP::Connectiong to socket server... done.
+          TCP::shutdown the socket... done.
+          TCP::close the socket... done.
+          PING ssl://www.telecomitalia.it:443 (10.37.57.62) 0(0) bytes of data.
+          000000 byte from www.telecomitalia.it:443 ssl_seq=001 time=635 ms        [ TLSv1/SSLv3 |   DHE-RSA-AES256-SHA | 256 ] 
+
+          -- azione --
+          Aggiunto il controllo sul singolo byte che de essere compreso nell'insieme 0..9
+
+---------------------------------------------------------------------------------------------------------------------
+ *done* - Alcune volte legge più di quello che dovrebbe leggere da un server HTTPd, o meglio nel file in cui va a 
+          finire ciò che restituirebbe il server ci va a finire dell'altro dopo il tag di dine documento HTTP
+          esempio. richiesta https://www.telecomitalia.it:443 - Attenzione che nella versione firefox il successivo 
+          a <\http> non lo trovo...
+          ---
+          [...]
+          </body>^M
+          ^M
+          </html>.t();if(s_code)document.write(s_code)//--></script>^M
+          <script language="JavaScript" type="text/javascript"><!--^M
+          if(navigator.appVersion.indexOf('MSIE')>=0)document.write(unescape('%3C')+'\!-'+'-')^M
+          //--></script><noscript><img src="http://omniture.virgilio.it/b/ss/tiecommerceprod/1/H.24.3--NS/0"^M
+          height="1" width="1" border="0" alt="" /></noscript><!--/DO NOT REMOVE/-->^M
+          <!-- End SiteCatalyst code version: H.24.3. --><!-- START Nielsen Online SiteCensus V5.3 -->^M
+          <!-- COPYRIGHT 2012 Nielsen Online -->^M
+          <script type="text/javascript">^M
+                  var _rsCI="matrix-it";^M
+                  var _rsCG="0";^M
+                  var _rsDN="//secure-it.imrworldwide.com/";^M
+                  var _rsCC=0;^M
+                  var _rsIP=1;^M
+                  var _rsPLfl=0;^M
+          </script>^M
+          <script type="text/javascript" src="//secure-it.imrworldwide.com/v53.js"></script>^M
+          <noscript>^M
+                  <div><img src="//secure-i
+          ---
+          In pratica ne trovo 1045 caratteri in più.
+          Le statistiche dicono :
+          ---
+          +https://www.telecomitalia.it:443/ [200] OK
+          HTTP::Printing header...
+          .--------------------------------------------.
+          |          Risposta Server ricevuta          |
+          '--------------------------------------------'
+                   [statistic] |
+                               |
+                       receive | 48012
+                       missing | -47320
+                        header | 692
+                          body | 0
+
+          --azione--
+          ho riscontrato che alcuni server non rilasciano stringhe della
+          lunghezza corretta nel caso in cui la stringa non viene riempita tutta.
+          Ad esempio succede questo nell'ultimo pezzo dell'header e del Body
+          quando il server non riesce a riempirla tutta, e allora succede
+          non inserendo il fine stringa (il problema è tutto li), se il
+          client la utilizza così come gli arriva nel caso migliore attiene
+          una stringa con in coda caratteri con previsti, e nel caso peggiore
+          stringa un buffer overflow. Diciamo che in conclusione ciò è
+          attendibile la lunghezza della stringa dati rilasciata
+          in risposta dalle api di read e non il contenuto del buffer di
+          output, a quetso il client dovrà in qualche modo inserire il
+          fine stringa.
+          Ho corretto la TCPReceive e la SSLReceive inserendo il seguente blocco
+          appena dopo la read per inserire il fine stringa. 
+          if ( numByteReceive != strlen(response) )
+          {
+               char *response_bak;
+               response_bak = malloc (__SSL_LEN_BUFFER_RECEIVE__);
+               memset (response_bak, 0, __SSL_LEN_BUFFER_RECEIVE__);
+               strncpy(response_bak, response, numByteReceive);
+               strcpy (response, response_bak);
+               free(response_bak);
+           } /*---*/ 
+
+---------------------------------------------------------------------------------------------------------------------
+ *done* - il parametro nel formato contratto -S On|Off non funziona, solo nella forma estesa
+
+          --azione-- 
+          errore nello scrivere l'etichetta nella forma estesa. corretta.
+
+---------------------------------------------------------------------------------------------------------------------
+ *WAIT* - La valorizzazione del parametro --ciphersuite in determinate condizioni genera dei malfunzionamenti
+
+          Caso 1. Una stessa ciphersuite proposta 2 volte. 
+
+          Server : HTTP/S SUNOne
+          Client : OpenSSL
+                   CipherSuite EXP-RC2-CBC-MD5
+      
+          myTCPClient --connect ssl://www.tim.it:443 -S on --ciphersuite "EXP-RC2-CBC-MD5" --debug +++tcp+++ssl
+          | Universal Client TCP version 0.0.5
+          | Raffaele Granito (c) 2008-2009 Licence GPLv2
+          | TCP::Resolving hostname... done.
+          | +Host [www.tim.it] => IP [194.243.135.200]
+          | TCP::Opening the socket... done.
+          | TCP::Connectiong to socket server... done.
+          | SSL::Context::creating context client... 
+          | +Initialize SSL Library.
+          | +Selected SSLVersion.
+          | +Create SSL Context
+          | +add CipherSuite [EXP-RC2-CBC-MD5].
+          | +add Certificate Client [file: missing]. No mutual authentication *Warning*
+          | +add Truststore CA [file: missing]. No Authentication Server *Warning*
+          | +OK
+          | SSL::Create Socket SSL... done
+          | SSL::SocketCTXGet::get version SSL/TLS client... done
+          | +SSL Version Client [TLSv1]
+          | SSL::SocketCTXGet::get ciphersuite client... done
+          | +SSL CipherSuite Client [2][EXP-RC2-CBC-MD5:EXP-RC2-CBC-MD5]
+
+          --azione--
+
+          Quello di seguito è il codice incriminato. La libreria è la client/protocoll/ssl/ssl.c : 
+
+          client/protocoll/ssl/ssl.c -> ssl_connect()
+          |  /* ciphersuite == "EXP-RC2-CBC-MD5" */ 
+          |  rSSLCreateContext = SSLCreateContext ( keystore, password, truststore, ciphersuite, sslversion, debug_level ); 
+          |
+          '---> client/protocoll/ssl/ssl.c -> SSLCreateContext ()
+                | /* ciphersuite == "EXP-RC2-CBC-MD5" */
+                | SSL_CTX_set_cipher_list ( rSSLCreateContext.ctx, ciphersuite ) 
+
+
+          client/protocoll/ssl/ssl.c -> ssl_connect()
+          | STACK_OF(SSL_CIPHER) *sk;
+          | sk = SSL_get_ciphers(rSSLConnect.ssl);
+          | rSSLConnect.ssl_ciphersuite_client_list_proposals_num = sk_SSL_CIPHER_num(sk) ;
+          | /* rSSLConnect.ssl_ciphersuite_client_list_proposals_num == 2 */   
+
+          Potrebbe dipendere da un problema dell'implementazione client, in questo caso delle OpenSSL API: 
+          SSL_CTX_set_cipher_list, SSL_get_ciphers, ed sk_SSL_CIPHER_num. Oppure, un problema dell'SSL lato HTTPS
+          server. Di sicuro c'è una sorta di incompatibilità tra client e server e non si sa quale delle due 
+          componenti è la causa.
+
+          Se si specifica la versione dell'SSL, o l'implementazione del HTTPS server, o ancora ciphersuite
+          tutto sembra funzionare regolarmente. In particolare la ciphesuite incriminata rispetto alle altre 
+          è comune sia alla versione SSLv2 e sia a SSLv3, se non si specifica nessuna versione potrebbe essere
+          che il server la conteggi doppia travandola due volte. Specificando la versione dell'SSL il conteggio 
+          e singolo, ed utilizzando SSLv2 è singolo ma si blocca probabilmente lato server. Insomma ci potrebbero essere
+          essere più causa a tale comportamento : 
+
+          a) il server se non viene valorizzata la versione ssl le considera tutte 
+          b) il server con l'accoppiata EXP-RC2-CBC-MD5 ed SSLv2 si blocca (l'handeshake)
+
+          Bisognerebbe verificare le due ipotesi, eventualmente verificare per la prima ipotesi che arriva al server 
+          come versione SSL indicata/proposta... e per la seconda approfondire perchè il server non risponde
+          ed aprire una issue per implementare un timeout lato client
+
+---------------------------------------------------------------------------------------------------------------------
+        - la funzione di scanning cipher suite non va bene alla fine... l'ultima riga non va inserita 
+          myTCPClient --connect ssl://www.tiv.it:443 -m 1 --ssl-version SSLv3 --ssl-ciphersuite-server-scan On
+          Universal Client TCP version 0.0.5
+          Raffaele Granito (c) 2008-2009 Licence GPLv2
+          PING ssl://www.tim.it:443 (194.243.135.200) 0(0) bytes of data.
+          000000 byte from www.tiv.it:443 ssl_seq=001 time=37.8 ms	 [ TLSv1/SSLv3 |              RC4-MD5 | 128 ] 
+          000000 byte from www.tiv.it:443 ssl_seq=002 time=22.6 ms	 [ TLSv1/SSLv3 |         DES-CBC3-SHA | 168 ] 
+          000000 byte from www.tiv.it:443 ssl_seq=003 time=57.6 ms	 [ TLSv1/SSLv3 |          DES-CBC-SHA |  56 ] 
+          000000 byte from www.tiv.it:443 ssl_seq=004 time=32.7 ms	 [ TLSv1/SSLv3 |          EXP-RC4-MD5 |  40 ] 
+          000000 byte from www.tiv.it:443 ssl_seq=005 time=33.4 ms	 [ TLSv1/SSLv3 |      EXP-RC2-CBC-MD5 |  40 ] 
+          000000 byte from www.tiv.it:443 ssl_seq=006 time=8.53 ms	 [1] SSL.CONNECT.HANDESHAKE.SSL.ERROR fail.
+          --- ssl://www.tiv.it:443 ping statistics ---
+          0 packets transmitted, 0 received, 0% packet loss, time 6.19e+03ms
+          rtt min/avg/max/mdev = 8.53/0.000/57.6/0.000 ms
+---------------------------------------------------------------------------------------------------------------------
+        - Il parametro --ssl-ciphersuite-server-scan se impostato male (fuori dominio ad esempio O anzichè ON)
+          non so per quale ragione ignora l'intero presenza del parametro anzichè fornire l'errore
+          E' un caso che lo consideri ad OFF quindi la quetsione potrebbe crear problemi su altri parametri
+          myTCPClient --connect ssl://www.tim.it:443 -m 1 --ssl-version SSLv3 --ssl-ciphersuite-server-scan O
+          Universal Client TCP version 0.0.5
+          Raffaele Granito (c) 2008-2009 Licence GPLv2
+          PING ssl://www.tim.it:443 (194.243.135.200) 0(0) bytes of data.
+          000000 byte from www.tim.it:443 ssl_seq=001 time=655 ms  [ TLSv1/SSLv3 |              RC4-MD5 | 128 ] 
+---------------------------------------------------------------------------------------------------------------------
+        - timeout session
+---------------------------------------------------------------------------------------------------------------------
+        - store parameter in configuration file XML. 
+          The package will include a parse XML 
+          abbenden (libxml)
+---------------------------------------------------------------------------------------------------------------------
+        - develop automatic proc for to execute 
+          a test plan
+---------------------------------------------------------------------------------------------------------------------
+        - dynamic allocation all internal buffer.
+--------------------------------------------------------------------------------------------------------------------- 
+        - internationaling messaging
+---------------------------------------------------------------------------------------------------------------------
+        - all message will store in message db file
+---------------------------------------------------------------------------------------------------------------------
+        - TCP/SSL only open, or only close sessione for DOS test
+---------------------------------------------------------------------------------------------------------------------
+        - ADD ping parameter -i (interval). In ping and mytcpclient is setting to 1
+          but in mytcpclient code there a sleep(1) in client/client.c
+          the interval isnt parameter but costant. 
+          in ping if you arent administrator cant setting to zero the parameter
+          for risk ping flood
+          ping 10.12.54.1 -i 0
+          PING 10.12.54.1 (10.12.54.1) 56(84) bytes of data.
+          ping: cannot flood; minimal interval, allowed for user, is 200ms
+          ~~~ 
+          ping -help
+          Usage: ping [-LRUbdfnqrvVaA] [-c count] [-i interval] [-w deadline]
+                      [-p pattern] [-s packetsize] [-t ttl] [-I interface or address]
+                      [-M mtu discovery hint] [-S sndbuf]
+                      [ -T timestamp option ] [ -Q tos ] [hop1 ...] destination
+---------------------------------------------------------------------------------------------------------------------
+        - per i protocolli tcp ed ssl si può inviare un messaggio dopo la connessione e prima della disconnessione tramite
+          il parametro --message <messaggio> non sempre i server rispondono qualcosa in quel caso si rimane sulla funzione
+          di receive inutilmente a tempo indeterminato. Ci potrebbe essere il caso invece di server do streaming che inviano 
+          solo al client in quel caso se non si manda nulla (non si usa il parametro --message) la receive nemmeno la effettua
+          In definitiva bisognerebbe far in modo da attivare la send come adesso se viene specificato un messaggio da inviare
+          così come e' adesso ma aggiungere un qualcosa (parametro ulteriore) per specificare se la receive indipendente da 
+          tutto la deve eseguire o no, ed aggiungere anche un timeout di attesa (con 0 attesa infinita)
+          possibili soluzioni
+          --receive-response On|Off
+          --receive-response-timeout 0-val sec
+          oppure 
+          --receive-response-timeout -1 (default), 0-val sec
+---------------------------------------------------------------------------------------------------------------------
+        - per inviare un messaggio si usa il parametro --message <message> bisognerebbe aggiungere la forma --message file://filename.ext
+          per inviare il messaggio memorizzato in un file.
+---------------------------------------------------------------------------------------------------------------------
+        - sarebbe interessante aggiungere una NOP tra la connect e la disconnent (il delay = intervel -i di ping è un'altra cosa
+          perche è un NOP tra disconnect e connect successiva e non un NOP che tiene averta un sessione tcp|ssl per vedere se il server
+          la butta giu' e testare così il suo timeout
+---------------------------------------------------------------------------------------------------------------------
+        - sarebbe interessante poter effettuare la sola connect senza disconnect
+---------------------------------------------------------------------------------------------------------------------
+        - sarebbe interessante testare quante connessioni aperte riesce a reggere il server (ciclo di connect o multithread-fork)
+          di fatto un dos dallo stesso ip di provenienza
+---------------------------------------------------------------------------------------------------------------------
+        - su alcune connessioni la ssl_receive va in ssl_error_syscall  /* -- Errore: cerca "ssl_error_syscall" e "ssl_read" -- */
+          sembrerebbe un errore molto dibattuto, ma non è un errore... 
+---------------------------------------------------------------------------------------------------------------------
+        - anche sulla connect va previsto un timeout 
+
+          Nell'esempio la macchina non riesce a raggiungerla... o c'è un firewall davanti
+
+          jack0e@jack0e-laptop:~/Desktop/mytcpclient/mytcpclient-0.0.5$ src/frontend/myTCPClient -c tcp://172.24.53.145:8002 -Tt 1
+          Universal Client TCP version 0.0.5
+          Raffaele Granito (c) 2008-2009 Licence GPLv2
+          ^C
+
+          jack0e@jack0e-laptop:~/Desktop/mytcpclient/mytcpclient-0.0.5$ telnet 172.24.53.145 8002
+          Trying 172.24.53.145...
+          ^C
+---------------------------------------------------------------------------------------------------------------------
+
+        - volevo dimostrare che 40 bit per la cifratura son scardinabili, quindi ho usato il --message per 
+          trasmettere una parola che avrei dumput con sniffer e riportato in chiaro... ma il --message da un 
+          problema perchè il server non risponde ed il client rimane in attesa di qualcosa dopo la send request 
+          che non arriverà mai...
+          myTCPClient --connect tcp://www.alice.org:8443 --message ciao --debug +++tcp
+          Universal Client TCP version 0.0.5
+          Raffaele Granito (c) 2008-2009 Licence GPLv2
+          TCP::Resolving hostname... done.
+          +Host [www.alice.org] => IP [127.0.0.1]
+          TCP::Verify Port Range... done.
+          TCP::Opening the socket... done.
+          TCP::Connectiong to socket server... done.
+          send iniTCP::Calculate len request... done.
+          TCP::Send request to Server...(ciao)  done.
+          send finreceive iniTCP::opening datastore... done.
+          +Datastore [/tmp/.myTCPClient.OutputFile.txt]
+          TCP::waiting, reading and storing response from server : W
+          bisogna implementare :
+          * timeout da parte del client che se non risponde il server entro un tot si stacca e da un msg di timeout (0 è illimitato)
+          * solo invio, solo response (altra casistica), entrambi...
+          il server è startato così:
+          | jack0e@jack0e-laptop:~/mytcpclient/bin$ openssl s_server -accept 8443 \
+          | -key ../identity/www.alice.org.key \
+          | -keyform PEM \
+          | -cert ../identity/www.alice.org.crt \
+          | -certform PEM \
+          | -CAfile ../identity/CA.www.alice.org.pem
+          |
+          | Verify depth is 0
+          | Enter pass phrase for ../identity/www.alice.org.key: **********************
+          | Using default temp DH parameters
+          | Using default temp ECDH parameters
+          | ACCEPT
+          |
+
+
+---------------------------------------------------------------------------------------------------------------------
+
+        - il parametro -S attivo (scan ciphersuite) annulla il max tentativi impostato maggiore di 1.
+ 
+          | myTCPClient --connect httpp://www.telecomitalia.it:443 -S on -m 5
+          | Universal Client TCP version 0.0.5
+          | Raffaele Granito (c) 2008-2009 Licence GPLv2
+          | PING httpp://www.telecomitalia.it:0 ((null)) 0(0) bytes of data.
+          | 000000 byte from www.telecomitalia.it:0 httpp_seq=001 time=0 ms
+
+          e non esce nemmeno il messaggio di fallimento per protocollo errato
+
+          | myTCPClient --connect httpp://www.telecomitalia.it:443 -m 5
+          | Universal Client TCP version 0.0.5
+          | Raffaele Granito (c) 2008-2009 Licence GPLv2
+          | PING httpp://www.telecomitalia.it:0 ((null)) 0(0) bytes of data.
+          | 000000 byte from www.telecomitalia.it:0 httpp_seq=001 time=0 ms  [-1] CLIENT.PROTOCOL.USED.IS.NOT.SUPPORTED 
+          | 000000 byte from www.telecomitalia.it:0 httpp_seq=002 time=0 ms  [-1] CLIENT.PROTOCOL.USED.IS.NOT.SUPPORTED 
+          | 000000 byte from www.telecomitalia.it:0 httpp_seq=003 time=0 ms  [-1] CLIENT.PROTOCOL.USED.IS.NOT.SUPPORTED 
+          | 000000 byte from www.telecomitalia.it:0 httpp_seq=004 time=0 ms  [-1] CLIENT.PROTOCOL.USED.IS.NOT.SUPPORTED 
+          | 000000 byte from www.telecomitalia.it:0 httpp_seq=005 time=0 ms  [-1] CLIENT.PROTOCOL.USED.IS.NOT.SUPPORTED 
+          | --- httpp://www.telecomitalia.it:0 ping statistics ---
+          | 0 packets transmitted, 0 received, 0% packet loss, time 4.01e+03ms
+          | rtt min/avg/max/mdev = 0/0.000/0/0.000 ms
+
+---------------------------------------------------------------------------------------------------------------------
+
+        - Accedendo ad un server HTTPS direttamente con un messaggio HTTP la comunicazione di interrompe ma senza 
+          tornare un errore, nel msg, mesDesc del messaggio di ServerResponse. strano.
+
+          | myTCPClient --connect http://www.telecomitalia.it:443 --debug +++http
+          | Universal Client TCP version 0.0.5
+          | Raffaele Granito (c) 2008-2009 Licence GPLv2
+          | HTTP::Check Parameters...
+          | +Setting Default Datastore [/tmp/.myTCPClient.OutputFile.txt] 
+          | +Setting Default for http Method [GET] because not specified parameters|message
+          | +Setting Default for Used Resource Path [/]
+          | HTTP::Build the request...
+          | .--------------------------------------------.
+          | |          Richiesta Server Inviata          |
+          | '--------------------------------------------'
+          | [GET / HTTP/1.0
+          | User-Agent: myTCPClient/0.0.5
+          | Host: www.telecomitalia.it
+          | 
+          | ]
+          | .--------------------------------------------.
+          | '--------------------------------------------'
+          | HTTP::Send Request to Server...
+          | +invoking TCP Client
+          | HTTP::Received Response from Server.
+          | +Terminated TCP Client
+          | HTTP::Server Receive Response. Error.
+          | PING http://www.telecomitalia.it:443/ (10.37.57.62) 77(77) bytes of data.
+          | 000000 byte from www.telecomitalia.it:443 http_seq=001 time=143 ms fail.
+
+---------------------------------------------------------------------------------------------------------------------
+=====================================================================================================================
+
+
+
+[0.0.7]
+
+        - develop front-end web-based
+
+
+
+
+
+___EOF___
+
+

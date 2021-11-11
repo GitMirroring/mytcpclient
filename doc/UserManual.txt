@@ -1,0 +1,1848 @@
+
+                        USER MANUAL
+
+
+    Index  
+
+    1. Library  
+       1.1 Description of libraries
+       1.2 Dependencies 
+       1.3 Graphics Dipendencies
+
+    2. Functions 
+       2.1 Description of functions 
+       2.2 Dependencies 
+
+    3. ... 
+
+    4. Protocol TCP
+       4.1 TCP Connect
+           4.1.1 Introduction 
+           4.1.2 Diagram
+           4.1.3 Error Code
+           4.1.4 Examples TCP connection 
+       4.2 TCP Send 
+           4.2.1 Introduction
+           4.2.2 Diagram
+           4.2.3 Error Code
+           4.2.4 Examples TCPSend 
+       4.3 TCP Disconnect
+           4.3.1 Introduction
+           4.3.2 Diagram
+           4.3.3 Error Code
+           4.3.4 Examples TCP Disconnection
+
+    5. Protocol SSL 
+       5.1 SSL Connection
+       5.2 Cipher Suite
+       5.3 Test SSL Server
+           5.3.1 Identity, Certification Authority and Truststore.
+           5.3.2 Startup Test SSL Server
+       5.4 Examples SSL connection
+
+    6. HTTP Connection 
+       6.1 Examples HTTP Connetion 
+
+    7. HTTP Over SSL Connection
+       7.1 Examples HTTPS Connetion
+
+
+
+
+
+                          ~ ~ ~ ~ ~
+
+
+0x1. Library.              
+
+
+     0x1.1 Description of libraries. 
+
+      - frontend.param
+      - frontend.conf
+
+      - backend.client 
+      - backend.common.output 
+      - backend.protocol.tcp
+      - backend.protocol.ssl
+      - backend.protocol.http 
+      - backend.protocol.freeems 
+
+
+     0x1.2 Dipendencies.
+
+     myTCPClient                                       X    
+          \                                            |      
+          |                                            | 
+          |                                            |   
+          |                                            |  frontend 
+          '--- param                                   |  
+          |      \                                     |  
+          |      '--- conf                             | 
+          |      '--- [backend] common.output          X 
+          .
+          .
+          .
+          |                                            X    
+          '--- client                                  | 
+                 \                                     | 
+                 '--- protocol.tcp  --> common.output  |   
+                 '--- protocol.ssl  --> common.output  |  backend 
+                 '--- protocol.http --> common.output  |
+                 '--- protocol.ems  --> common.output  |
+                 '--- protocol.tems --> common.output  |
+                 |                                     |
+                 '--- common.output                    X  
+
+
+
+
+
+     0x1.3 Graphics Dipendencies.
+
+
+                 .---O Parametri   O
+                 |                /|\
+                 |                / \ 
+                 |
+       .-------------------.                            
+       |   myTCPClient.c   |-------------------------------------------------------.
+       '-------------------'                                                       |
+                 |                                                                 | 
+                 |                                                                 |
+                 | ParametriCheck()                                                | ClientConnect()
+         .-------o------.                                                  .-------o-------.  
+         | modulo param |- - - - - - - - - - - > {backend.Output}          | modulo client |
+         '--------------'    PrintMessage()                                '---------------' 
+                 |           GetDebugLevel()                                       | 
+                 |           Uri2SingleFieldConnect()                              |
+                 |                                                                 |
+                 |                                                                 |
+                 |                              .-----------------+----------------+----------------+------------------.
+                 |                              |                 |                |                |                  |
+                 |                              |                 |                |                |                  |
+                 | LoadConf()                   |                 |                |                |                  |
+          .------o------.                .------o------.   .------o-----.   .------o------.   .-----o------.    .------o------.
+          | modulo conf |                |             |   |            |   |             |   |            |    |             |
+          '-------------'                | modulo tcp  |   | modulo ssl |   | modulo http |   | modulo ems |    | modulo tems |
+                                         |             |   |            |   |             |   |            |    |             |
+                                |        |             |   |            |   '-------------'   '------------'    |             |
+                                |        |             |   |            |          ||               ||          |             |
+                                |        |             |   |            |          ||               ||          |             |
+                                |        |             |   |            '----------|o---------------|o-----.    |             |
+                                |        |             |   |                       |                |      o-.  |             |
+                                |        |             |   '-----------------------|----------------|------' |  |             |
+                                |        |             '---------------------------o----------------o------. |  |             |
+                                |        | /////////////////////////////////////////////////////////////// | |  |             |
+                                |        '-----------------------------------------------------------------' |  '-----o-------'
+                                |                                                                            |        |
+                                |                                  extern : openssl-> libssl, libcrypto -----'        |
+                                |                                  extern : tibco-  > libtibems ----------------------'
+                                |
+                                | 
+                                |           {usedby}  
+                                |        -------------. 
+                                |                     | frontend.param                                            
+                                |                     | 
+                                |              client | 
+                                |                 tcp | 
+                                |                 ssl | 
+                                |                http | 
+                                |                 ems |  
+                                |                tems | 
+                                |                     |
+                                |                     |
+                                |                     |
+                                |             .-------o-------. 
+                                |             | modulo output |
+                                |             '---------------' 
+                                |
+                                |
+                   Frontend     |     Backend  
+                                X
+
+
+
+                          ~ ~ ~ ~ ~
+
+0x2. Functions.
+
+
+     0x2.1 Description of function  
+
+
+     0x2.2 Dependencies  
+
+     frontend.myTCPClient 
+          /
+          |
+          '---o frontend.param.ParametriCheck 
+          |        \
+          |        '---o client.common.output.PrintMessage 
+          |        '---o client.common.output.Uri2SingleFieldConnect
+          |        '---o client.common.output.getDebugLevel  
+          |        '---o frontend.conf.LoadConf
+          |        |       \
+          |        |       '---o frontend.conf.AnalizzaRiga
+          |        |
+          |        '---o frontend.conf.getVar
+          |
+          |
+          '---o [CLIENT] ClientConnect 
+          |        \
+          |        '---o [TCP] ConnessioneTCP  
+          |        '---o [TCP] DisconnettiTCP  
+          |        |
+          |        '---o [SSL] ConnessioneSSL  
+          |        |                \
+          |        |                '---o [SSL] CreateContestoSSL  
+          |        |                                \
+          |        |                                '---o [SSL] sigpipe_handle  
+          |        '---o [SSL] VerificaIdentity 
+          |        '---o [SSL] DisconnettiSSL (LIB SSL) 
+          |        |                \
+          |        |                '---o [SSL] DistruggiContestoSSL  
+          |        |
+          |        '---o [CLIENT] ServerRequest
+          |        '---o [CLIENT] ServerResponse
+          |
+          |
+          '---o [CLIENT] PrintClientConnect
+                   \
+                   '---o [OUTPUT] PrintMessage
+                   '---o [SSL]  VisualizzaCertificato
+                     
+
+
+                          ~ ~ ~ ~ ~
+
+0x3. ...
+
+                          ~ ~ ~ ~ ~
+
+
+
+
+
+0x4. Protocol TCP
+
+
+     0x4.1 TCP Connect
+
+
+           0x4.1.1 Introdution.
+
+     The messages 1,2,3 are the OPEN TCP SESSION
+     three way handshake ;)
+
+     .--------.                                 .----------.
+     |        |       [1] SYN Message           |          |
+     | Client | ------------------------------> |  Server  |
+     |        |                                 |          |
+     |        |       [2] SYN ACK Message       |          |
+     |        | <------------------------------ |          |
+     |        |                                 |          |
+     |        |       [3] ACK Message           |          |
+     |        | ------------------------------> |          |
+     |        |                                 |          |
+     '--------'                                 '----------'
+
+     TCP Connect function open tcp session.
+
+     for TCP Disconnect see 0x4.4
+
+
+
+           0x4.1.2 Diagram.
+
+
+           TCPConnect '---o hostname 
+                      '---o port 
+                      '---o debug_level
+                O
+                |
+                '-----------------------------.
+                                              |
+                                .-<call>-------+------------.
+                                ||     Hostname Resolv     ||
+                                ||  This.TCPGetHostByName  ||
+                                '-------------+----.--------'
+                                              |     \
+                .-----------------------------'      '--o hostname
+                |                                    '--o debug_level
+     + <code>              +
+              Verify
+            Port Range
+            [1..65635]
+     +                     +
+                |
+                '-----------------------------.
+                                              |
+                               .--<call>------+---------------.
+                               ||        Create Socket       ||
+                               || int sock <- socket ( ... ) ||
+                               '--------------+---------------'
+                                              |
+                           .--<call>----------+------------------.
+                           ||             Connect               ||
+                           || connect ( int sock, IP:Port ... ) ||
+                           '------------------+----.-------------'
+                                              |     \
+                .-----------------------------'      '--o sock address
+                |                                    '--o IP:Port
+                O                                    '--o debug_level
+
+
+
+
+
+
+
+     0x4.1.3 Error Code.
+
+
+     =============================================================================================================
+     Table 1. sock function return-code 
+     -------------------------------------------------------------------------------------------------------------
+     EAFNOSUPPORT                 !     ! The implementation does not support the specified address family. 
+     EMFILE                       !     ! No more file descriptors are available for this process.
+     ENFILE                       !     ! No more file descriptors are available for the system. 
+     EPROTONOSUPPORT              !     ! The protocol is not supported by the address family, or the protocol
+                                  !     ! is not supported by the implementation. 
+     EPROTOTYPE                   !     ! The socket type is not supported by the protocol. 
+     EACCES (*)                   !     ! The process does not have appropriate privileges. 
+     ENOBUFS (*)                  !     ! Insufficient resources were available in the
+                                  !     ! system to perform the operation.
+     ENOMEM (*)                   !     ! Insufficient memory was available to fulfill the request.  
+     =============================================================================================================
+
+     -- note (1) The socket() function may fail if
+
+
+
+     =============================================================================================================
+     Table 2. connect function return-code 
+     -------------------------------------------------------------------------------------------------------------
+     EADDRNOTAVAIL                !     ! The specified address is not available from the local machine.
+                                  !     !
+     EAFNOSUPPORT                 !     ! The specified address is not a valid address for the address family 
+                                  !     ! of the specified socket.
+                                  !     !
+     EALREADY                     !     ! A connection request is already in progress for the specified socket.
+     EBADF                      6 !   9 ! The socket argument is not a valid file descriptor.
+     ECONNREFUSED               3 ! 111 ! The target address was not listening for connections or refused the 
+                                  !     ! connection request. 
+                                  !     !
+     EINPROGRESS                  !     ! O_NONBLOCK is set for the file descriptor for the socket and the 
+                                  !     ! connection cannot
+                                  !     ! be immediately established; the connection shall be established asynchronously.
+                                  !     !
+     EINTR                        !     ! The attempt to establish a connection was interrupted by delivery of a signal
+                                  !     ! that was caught; the connection shall be established asynchronously.
+                                  !     !
+     EISCONN                    7 ! 127 ! The specified socket is connection-mode and is already connected.
+     ENETUNREACH                  !     ! No route to the network is present.
+     ENOTSOCK                   8 ! 108 ! The socket argument does not refer to a socket.
+     EPROTOTYPE                   !     ! The specified address has a different type than the socket bound to the
+                                  !     ! specified peer address.
+                                  !     !
+     ETIMEDOUT                  2 ! 110 ! The attempt to connect timed out before a connection was made.
+     EIO                          !     ! An I/O error occurred while reading from or writing to the file system.
+     ELOOP                        !     ! A loop exists in symbolic links encountered during resolution of 
+                                  !     ! the pathname in address. 
+                                  !     !
+     ENAMETOOLONG                 !     ! A component of a pathname exceeded {NAME_MAX} characters, or an entire pathname
+                                  !     ! exceeded {PATH_MAX} characters
+                                  !     !
+     ENOENT                       !     ! A component of the pathname does not name an existing file or the 
+                                  !     ! pathname is an empty string. 
+                                  !     !
+     ENOTDIR                      !     ! A component of the path prefix of the pathname in address is not a directory.
+     EACCES                       !     ! Search permission is denied for a component of the path prefix; 
+                                  !     ! or write access to the named socket is denied.
+                                  !     ! 
+     EADDRINUSE                   !     ! Attempt to establish a connection that uses addresses that are already in use.
+     ECONNRESET                   !     ! Remote host reset the connection request.
+     EHOSTUNREACH               3 ! 113 ! The destination host cannot be reached (probably because the host is down or
+                                  !     ! a remote router cannot reach it).
+                                  !     !
+     EINVAL                       !     ! The address_len argument is not a valid length for the address family;
+                                  !     ! or invalid address family in the sockaddr structure.
+  // ELOOP                        !     ! More than {SYMLOOP_MAX} symbolic links were encountered during resolution
+  //                              !     ! of the pathname in address.
+  // ENAMETOOLONG                 !     ! Pathname resolution of a symbolic link produced an intermediate result
+  //                              !     ! whose length exceeds {PATH_MAX}.
+     ENETDOWN                     !     ! The local network interface used to reach the destination is down.
+     ENOBUFS                      !     ! No buffer space is available.
+     EOPNOTSUPP                   !     ! The socket is listening and cannot be connected.
+     CONNECT_SOCKET_UNKNOWN_ERROR !     ! Unknown error.
+     =============================================================================================================
+
+
+
+     0x4.1.4 Examples TCP Connection.
+
+
+     1. Connect to HTTP Server On Host 10.12.54.98 port 80
+
+     2. Error TCPConnect-110|ETIMEDOUT.    Hostname not Response
+     3. Error TCPConenct-111|ECONNREFUSED. Host is live, but there isnt service.
+     4. Error TCPConnect-113|EHOSTUNREACH. Destination Host Unreachable.
+     5. Error TCPConnect-???|???.          Destination Host Unreachable or wrong hostname.     
+     6. Error TCPConnect-009|ABADF.        The socket argument is not a valid file descriptor.
+     7. Error TCPConnect-127|EISCONN.      The specified socket is connection-mode and is already connected.
+     8. Error TCPConnect-108|ENOTSOCK.     The socket argument does not refer to a socket. 
+
+
+
+     >>> Example 1. Connect to HTTP Server On Host 10.12.54.98 port 80 
+
+                    X                              X
+                    |        Ok 17.9ms             |
+         Client - - - - - - - - - - - - - - - >O   | Host Target 
+                    |                          |   | 10.12.54.98 
+                    |                  Port    |   |
+                    |                  TCP/80  '---|
+                    |                              |
+                    X                              X
+
+     | jack0e@jack0e-laptop:~/myTCPClient/bin$ ./myTCPClient --connect tcp://10.12.54.1:80 
+     | Universal Client TCP version 0.0.5
+     | Raffaele Granito (c) 2008-2009 Licence GPLv2
+     | PING tcp://10.12.54.1:80 (10.12.54.1) 0(0) bytes of data.
+     | 000000 byte from 10.12.54.1:80 tcp_seq=001 time=17.9 ms 
+
+     you can to use the debug switch (--debug +++tcp) for to see details. 
+
+     | jack0e@jack0e-laptop:~/myTCPClient/bin$ ./myTCPClient --connect tcp://10.12.54.1:80 --debug +++tcp 
+     | Universal Client TCP version 0.0.5
+     | Raffaele Granito (c) 2008-2009 Licence GPLv2
+     | TCP::Resolving hostname... done.
+     | +Host [10.12.54.1] => IP [10.12.54.1]
+     | TCP::Verify Port Range... done.
+     | TCP::Opening the socket... done.
+     | TCP::Connectiong to socket server... done.
+     | TCP::shutdown the socket... done.
+     | TCP::close the socket... done.
+     | PING tcp://10.12.54.1:80 (10.12.54.1) 0(0) bytes of data.
+     | 000000 byte from 10.12.54.1:80 tcp_seq=001 time=17.9 ms 
+
+     This is the packet list send and receveid.         
+
+     |   Time                       Source        Destination   Protocol Info
+     |   -------------------------- ------------- ------------- ------------------------------------------------------------------------------ - - -
+     | 1 2011-06-07 17:57:51.889057 10.10.234.238 10.12.54.1    TCP filenet-rmi            > http        [SYN]      Seq=0       Win=5840 Len=0 [...] 
+     | 2 2011-06-07 17:57:51.907031 10.12.54.1    10.10.234.238 TCP http                   > filenet-rmi [SYN, ACK] Seq=0 Ack=1 Win=8192 Len=0 [...] 
+     | 3 2011-06-07 17:57:51.907077 10.10.234.238 10.12.54.1    TCP filenet-rmi            > http        [ACK]      Seq=1 Ack=1 Win=5888 Len=0 [...] 
+     |
+     | 4 2011-06-07 17:57:51.907127 10.10.234.238 10.12.54.1    TCP filenet-rmi            > http        [FIN, ACK] Seq=1 Ack=1 Win=5888 Len=0 [...] 
+     | 5 2011-06-07 17:57:51.926808 10.12.54.1    10.10.234.238 TCP [TCP Dup ACK 2#1] http > filenet-rmi [ACK]      Seq=1 Ack=1 Win=8192 Len=0 [...]
+     | 6 2011-06-07 17:57:51.927452 10.12.54.1    10.10.234.238 TCP http                   > filenet-rmi [ACK]      Seq=1 Ack=2 Win=8192 Len=0 [...] 
+     | 7 2011-06-07 17:57:51.928819 10.12.54.1    10.10.234.238 TCP http                   > filenet-rmi [FIN, ACK] Seq=1 Ack=2 Win=8192 Len=0 [...]
+     | 8 2011-06-07 17:57:51.928844 10.10.234.238 10.12.54.1    TCP filenet-rmi            > http        [ACK]      Seq=2 Ack=2 Win=5888 Len=0 [...]
+
+     I dont known because the host target send 2 FIN ACK Message: 6 and 7. [?]     
+
+
+
+
+
+
+
+     >>> Example 2. Hostname not Response [110|ETIMEDOUT]  
+
+     The attempt to connect timed out before a connection was made 
+
+     | jack0e@jack0e-laptop:~/mytcpclient/bin$ ping 10.99.99.99
+     | PING 10.99.99.99 (10.99.99.99) 56(84) bytes of data.
+     | ^C
+     | --- 10.99.99.99 ping statistics ---
+     | 2158 packets transmitted, 0 received, 100% packet loss, time 2172481ms
+
+     i use traceroute (--max-hops max value 255)
+
+     | jack0e@jack0e-laptop:~/Desktop/mytcpclient/mytcpclient-0.0.5/src/frontend$ sudo traceroute --max-hops=255 --tcp 10.99.99.99
+     |
+     | [CUT]
+     |
+     | 249  * * *
+     | 250  * * *
+     | 251  * * *
+     | 252  * * *
+     | 253  * * *
+     | 254  * * *
+     | 255  * * *
+
+     telnet on port 23 
+
+     | jack0e@jack0e-laptop:~/mytcpclient/bin$ telnet 10.99.99.99  
+     | Trying 10.99.99.99...
+     | telnet: Unable to connect to remote host: Connection timed out
+
+     now myTCPClient on port 23 (used time) 
+
+     | jack0e@jack0e-laptop:~/mytcpclient/bin$ time ./myTCPClient --connect tcp://10.99.99.99:23 --debug +++tcp
+     | Universal Client TCP version 0.0.5
+     | Raffaele Granito (c) 2008-2009 Licence GPLv2
+     | TCP::Resolving hostname... done.
+     | +Host [10.99.99.99] => IP [10.99.99.99]
+     | TCP::Verify Port Range... done.
+     | TCP::Opening the socket... done.
+     | TCP::Connectiong to socket server... error.
+     | I opened the socket but I can not connect to server.
+     | The attempt to connect timed out before a connection was made.
+     |
+     | PING tcp://10.99.99.99:23 (10.99.99.99) 0(0) bytes of data.
+     | 000000 byte from 10.99.99.99:23 tcp_seq=001 time=1.89e+05 ms	 [110] TCP.CONNECT.ETIMEDOUT fail.
+     |
+     | real	3m10.000s
+     | user	0m0.000s
+     | sys	0m0.000s
+
+     I dont know because the timeout is 3m10s [...] [?]
+
+     This is a TCP three way handshake ;) 
+
+     .--------.                                 .----------.
+     |        |       [1] SYN Message           |          | 
+     | Client | ------------------------------> |  Server  | 
+     |        |                                 |          |
+     |        |       [2] SYN ACK Message       |          |
+     |        | <------------------------------ |          |
+     |        |                                 |          |
+     |        |       [3] ACK Message           |          |
+     |        | ------------------------------> |          |
+     |        |                                 |          |
+     '--------'                                 '----------' 
+ 
+     If i repeat the previous  mytcpclient command capture the packet with tcpdump, i see this : 
+     
+     | jack0e@jack0e-laptop:~/mytcpclient/bin$ sudo tcpdump '(dst 10.99.99.99 or src 10.99.99.99)' 
+     |
+     |   Time                       Source        Destination Protocol Info
+     |   -------------------------- ------------- ----------- ------------------------------------------------------------------------------ - - -
+     | 1 2011-06-07 15:49:28.685087 10.10.234.238 10.99.99.99 TCP 56394 > telnet [SYN] Seq=0 Win=5840 Len=0 MSS=1460 TSV=4738669 TSER=0 WS=6
+     | 2 2011-06-07 15:49:31.682309 10.10.234.238 10.99.99.99 TCP 56394 > telnet [SYN] Seq=0 Win=5840 Len=0 MSS=1460 TSV=4739419 TSER=0 WS=6
+     | 3 2011-06-07 15:49:37.682308 10.10.234.238 10.99.99.99 TCP 56394 > telnet [SYN] Seq=0 Win=5840 Len=0 MSS=1460 TSV=4740919 TSER=0 WS=6
+     | 4 2011-06-07 15:49:49.682306 10.10.234.238 10.99.99.99 TCP 56394 > telnet [SYN] Seq=0 Win=5840 Len=0 MSS=1460 TSV=4743919 TSER=0 WS=6
+     | 5 2011-06-07 15:50:13.682306 10.10.234.238 10.99.99.99 TCP 56394 > telnet [SYN] Seq=0 Win=5840 Len=0 MSS=1460 TSV=4749919 TSER=0 WS=6
+     | 6 2011-06-07 15:51:01.682327 10.10.234.238 10.99.99.99 TCP 56394 > telnet [SYN] Seq=0 Win=5840 Len=0 MSS=1460 TSV=4761919 TSER=0 WS=6
+
+     The TCPclient send a SYN message. It dont receive response (ACK) and after 3 sec it sent OUT another SYN message. Repeat after 6 sec, 
+     12, 24, 48 and interrupt for timeout.  
+
+     1  2     3           4                       5                                               6                     TIMEOUT 
+     o--+-----+-----------+-----------------------+-----------------------------------------------+----- - - - - - --------+----> t   
+     |  |     |           |                       |                                               |                        |
+     0  3s    6s         12s                     24s                                             48s                      96s
+     123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789 - - - - - -34567890
+             10        20        30        40        50        60        70        80        90       100                190 (3m10.000s) 
+
+     .--------.                                 .----------.
+     |        | ------- [1] SYN Message ------> |          |
+     | Client | ------- [2] SYN Message ------> |  Server  |
+     |        | ------- [3] SYN Message ------> |          |
+     |        | ------- [4] SYN Message ------> |          |
+     |        | ------- [5] SYN Message ------> |          |
+     |        | ------- [6] SYN Message ------> |          |
+     |        |                                 |          |
+     |        |                                 |          |
+     |        |                                 |          |
+     '--------'                                 '----------'
+
+
+
+
+
+
+
+ 
+     >>> Example 3. Host is live, but there isnt service. [111|ECONNREFUSED] 
+
+     The host 10.12.54.1 is live but there isnt a service in listen on this TCP port (8080) 
+
+     The host is live. 
+
+     | jack0e@jack0e-laptop:~/myTCPClient/bin$ ping 10.12.54.1
+     | PING 10.12.54.1 (10.12.54.1) 56(84) bytes of data.
+     | 64 bytes from 10.12.54.1: icmp_seq=1 ttl=55 time=15.2 ms
+     | 64 bytes from 10.12.54.1: icmp_seq=2 ttl=55 time=16.1 ms
+     | 64 bytes from 10.12.54.1: icmp_seq=3 ttl=55 time=15.6 ms
+     |
+     | --- 10.12.54.1 ping statistics ---
+     | 3 packets transmitted, 3 received, 0% packet loss, time 2001ms
+     | rtt min/avg/max/mdev = 15.229/15.671/16.104/0.371 ms
+
+     No Service in listen On 8080. I use nmap port scanner for verify it.  
+
+     | jack0e@jack0e-laptop:~/myTCPClient/bin$ nmap 10.12.54.1 -p 8080
+     | Starting Nmap 4.20 ( http://insecure.org ) at 2008-10-22 15:01 CEST
+     | Interesting ports on 10.12.54.1:
+     | PORT     STATE  SERVICE
+     | 8080/tcp closed http-proxy
+     | Nmap finished: 1 IP address (1 host up) scanned in 0.201 seconds
+
+     Now, i use mytcpclient
+
+     | jack0e@jack0e-laptop:~/mytcpclient/bin$ ./myTCPClient --connect tcp://10.12.54.1:8080 --debug +++tcp
+     | Universal Client TCP version 0.0.5
+     | Raffaele Granito (c) 2008-2009 Licence GPLv2
+     | TCP::Resolving hostname... done.
+     | +Host [10.12.54.1] => IP [10.12.54.1]
+     | TCP::Verify Port Range... done.
+     | TCP::Opening the socket... done.
+     | TCP::Connectiong to socket server... error.
+     | I opened the socket but I can not connect to server.
+     | The target address was not listening for connections or refused the connection request.
+     | 
+     | PING tcp://10.12.54.1:8080 (10.12.54.1) 0(0) bytes of data.
+     | 000000 byte from 10.12.54.1:8080 tcp_seq=001 time=19.2 ms	 [111] TCP.CONNECT.ECONNREFUSED fail.
+
+     If i repeat the previous  mytcpclient command capture the packet with tcpdump, i see this :
+
+     | jack0e@jack0e-laptop:~/myTCPClient/bin$ sudo tcpdump '(dst 10.12.54.1 or src 10.12.54.1)' 
+     |
+     |   Time                       Source        Destination   Protocol Info
+     |   -------------------------- ------------- ------------- --------------------------------------------------------------- - - -
+     | 1 2011-06-07 16:52:54.364256 10.10.234.238 10.12.54.1    TCP 55958    > http-alt [SYN]     Seq=0       Win=5840 Len=0 [...] 
+     | 2 2011-06-07 16:52:54.387581 10.12.54.1    10.10.234.238 TCP http-alt > 55958    [RST,ACK] Seq=1 Ack=1 Win=0    Len=0 [...] 
+
+     The Client send OUT a SYN Message, but the target response with a ACK/RESET Message because there aren't listner on port 8080
+
+     .--------.                                 .----------.
+     |        |         [1] SYN Message         |          |
+     | Client | ------------------------------> |  Server  |
+     |        |                                 |          |
+     |        |      [2] ACK RESET Message      |          |
+     |        | <------------------------------ |          |
+     |        |                                 |          |
+     |        |                                 |          |
+     |        |                                 |          |
+     |        |                                 |          |
+     '--------'                                 '----------'
+
+
+
+
+
+
+
+     >>> Example 4. Destination Host Unreachable. [113|EHOSTUNREACH]
+
+     The HOST 10.12.54.98 is DOWN.
+
+     | jack0e@jack0e-laptop:~/myTCPClient/bin$ ping 10.12.54.98
+     | PING 10.12.54.98 (10.12.54.98) 56(84) bytes of data.
+     | From 10.12.158.2 icmp_seq=1 Destination Host Unreachable
+     | From 10.12.158.2 icmp_seq=2 Destination Host Unreachable
+     | ^C
+     | --- 10.12.54.98 ping statistics ---
+     | 2 packets transmitted, 0 received, +2 errors, 100% packet loss, time 1000ms
+
+     Telnet
+
+     | jack0e@jack0e-laptop:~/mytcpclient/bin$ telnet 10.12.54.98 80
+     | Trying 10.12.54.98...
+     | telnet: Unable to connect to remote host: No route to host
+
+     Ok? Now, i use mytcpclient
+
+     | jack0e@jack0e-laptop:~/mytcpclient/bin$ ./myTCPClient --connect tcp://10.12.54.98:80
+     | Universal Client TCP version 0.0.5
+     | Raffaele Granito (c) 2008-2009 Licence GPLv2
+     | PING tcp://10.12.54.98:80 (10.12.54.98) 0(0) bytes of data.
+     | 000000 byte from 10.12.54.98:80 tcp_seq=001 time=3.01e+03 ms      [113] TCP.CONNECT.EHOSTUNREACH fail.
+
+     if, i use debug model (protocol TCP, level 3 [information])
+
+     | jack0e@jack0e-laptop:~/mytcpclient/bin$ ./myTCPClient --connect tcp://10.12.54.98:80 --debug +++tcp
+     | Universal Client TCP version 0.0.5
+     | Raffaele Granito (c) 2008-2009 Licence GPLv2
+     | TCP::Resolving hostname... done.
+     | +Host [10.12.54.98] => IP [10.12.54.98]
+     | TCP::Verify Port Range... done.
+     | TCP::Opening the socket... done.
+     | TCP::Connectiong to socket server... error.
+     | I opened the socket but I can not connect to server.
+     | The destination host cannot be reached (probably because the host is down or a remote router cannot reach it).
+     |
+     | PING tcp://10.12.54.98:80 (10.12.54.98) 0(0) bytes of data.
+     | 000000 byte from 10.12.54.98:80 tcp_seq=001 time=16.8 ms         [113] TCP.CONNECT.EHOSTUNREACH fail.
+
+    
+
+
+
+
+
+     >>> Example 5. Destination Host Unreachable or wrong hostname.   
+
+     If the destination host has IP Address not valid [...] 10.12.54.[100000000] ;) 
+
+     | jack0e@jack0e-laptop:~/mytcpclient/bin$ ./myTCPClient --connect tcp://10.12.54.1000000:80 --debug +++tcp
+     | Universal Client TCP version 0.0.5
+     | Raffaele Granito (c) 2008-2009 Licence GPLv2
+     | TCP::Resolving hostname... error.
+     | I can not resolve the hostname.
+     |
+     | PING tcp://10.12.54.1000000:0 ((null)) 0(0) bytes of data.
+     | 000000 byte from 10.12.54.1000000:0 tcp_seq=001 time=0.176 ms	 [0] TCP.CONNECT.RESOLV.ERROR fail.
+
+
+     If the domain name can't to be resolve 
+
+     | jack0e@jack0e-laptop:~/mytcpclient/bin$ ./myTCPClient --connect tcp://www.notexist.org:80 --debug +++tcp
+     | Universal Client TCP version 0.0.5
+     | Raffaele Granito (c) 2008-2009 Licence GPLv2
+     | TCP::Resolving hostname... error.
+     | I can not resolve the hostname.
+     |
+     | PING tcp://www.notexist.org:0 ((null)) 0(0) bytes of data.
+     | 000000 byte from www.notexist.org:0 tcp_seq=001 time=35.5 ms	 [0] TCP.CONNECT.RESOLV.ERROR fail.
+
+
+
+
+
+
+
+     >>> Example 6. The socket argument is not a valid file descriptor. [009|EBADF]
+
+     To generate this error, I modified the code.  
+     Lines 10 and 11, I pass a bad pointer to the function connect (6). Correct the socket is 5. 
+ 
+     | jack0e@jack0e-laptop:~/mytcpclient/bin$ vi src/client/src/tcp/tcp.c 
+     |
+     | 
+     | [cut] 
+     |
+     | 01   struct hostent *hp ;
+     | 02   memset(&addr,0,sizeof(addr));
+     | 03 
+     | 04   addr.sin_addr.s_addr = inet_addr ( rTCPGetHostByName.tabAddress[0] ) ;
+     | 05   addr.sin_family = AF_INET;
+     | 06   addr.sin_port   = htons(porta);
+     | 07 
+     | 08   PrintMessage(debug_level, TCP_TABMSG, "TCP_CONNECT_SOCKET");
+     | 09 
+     |>10 //if ( connect ( rTCPConnect.sock, (struct sockaddr *) &addr, sizeof(addr) ) < 0 )
+     |>11   if ( connect (                6, (struct sockaddr *) &addr, sizeof(addr) ) < 0 )
+     | 12   {                       ^^^^^^^ 
+     | 13        rTCPConnect.idmsg       = errno ;
+     | 14        rTCPConnect.return_code = -4    ;
+     | 15   
+     | 16        PrintMessage(debug_level, TCP_TABMSG, "TCP_CONNECT_KO");
+     | 17        PrintMessage(debug_level, TCP_TABMSG, "TCP_CONNECT_SOCKET_KO");
+     | 18        switch ( rTCPConnect.idmsg )
+     | 19        {
+     | 20                 case EADDRNOTAVAIL : PrintMessage(debug_level, TCP_TABMSG, "EADDRNOTAVAIL");
+     | 21                                      rTCPConnect.msgDesc = malloc(strlen("TCP.CONNECT.EADDRNOTAVAIL"));
+     | 22                                      rTCPConnect.msgDesc = "TCP.CONNECT.EADDRNOTAVAIL";
+     | 23                                      break;
+     | 24   
+     | 25                 case EAFNOSUPPORT  : PrintMessage(debug_level, TCP_TABMSG, "EAFNOSUPPORT");
+     | 26                                      rTCPConnect.msgDesc = malloc(strlen("TCP.CONNECT.EAFNOSUPPORT"));
+     | 27                                      rTCPConnect.msgDesc = "TCP.CONNECT.EAFNOSUPPORT";
+     | 28                                      break;
+     | 29   
+     | 30                 case EALREADY      : PrintMessage(debug_level, TCP_TABMSG, "EALREADY");
+     | 31                                      rTCPConnect.msgDesc = malloc(strlen("TCP.CONNECT.EALREADY"));
+     | 32                                      rTCPConnect.msgDesc = "TCP.CONNECT.EALREADY";
+     | 33                                      break;
+     | 34   
+     | 35                 case EBADF         : PrintMessage(debug_level, TCP_TABMSG, "EBADF");
+     | 36                                      rTCPConnect.msgDesc = malloc(strlen("TCP.CONNECT.EBADF"));
+     | 37                                      rTCPConnect.msgDesc = "TCP.CONNECT.EBADF";
+     |    
+     | [cut]  
+     |
+     | :q <enter>
+     |
+
+     performing a connection test, I get the error
+
+     | jack0e@jack0e-laptop:~/mytcpclient/bin$ ./myTCPClient --connect tcp://192.168.1.1:80 --debug +++tcp  
+     |    --connect tcp://smcr.intranet.tim.it:80 --message ciao --debug +++tcp -Tt 1
+     | Universal Client TCP version 0.0.5
+     | Raffaele Granito (c) 2008-2009 Licence GPLv2
+     | TCP::Resolving hostname... done.
+     | +Host [192.168.1.1] => IP [192.168.1.1]
+     | TCP::Verify Port Range... done.
+     | TCP::Opening the socket... done.
+     | TCP::Connectiong to socket server... 
+     | --- socket: [5]
+     | error.
+     | I opened the socket but I can not connect to server.
+     | The socket argument is not a valid file descriptor.
+     |
+     | PING tcp://192.168.1.1:80 (192.168.1.1) 0(0) bytes of data.
+     | 000000 byte from 192.168.1.1:80 tcp_seq=001 time=109 ms         [9] TCP.CONNECT.EBADF fail.
+
+
+
+
+
+
+
+     >>> Example 7. The specified socket is connection-mode and is already connected. [127|EISCONN]
+
+     To generate this error, I modified the code. 
+     Lines 10, adding a second connect
+
+     | jack0e@jack0e-laptop:~/mytcpclient/bin$ vi src/client/src/tcp/tcp.c
+     |
+     |
+     | [cut]
+     |
+     | 01   struct hostent *hp ;
+     | 02   memset(&addr,0,sizeof(addr));
+     | 03
+     | 04   addr.sin_addr.s_addr = inet_addr ( rTCPGetHostByName.tabAddress[0] ) ;
+     | 05   addr.sin_family = AF_INET;
+     | 06   addr.sin_port   = htons(porta);
+     | 07
+     | 08   PrintMessage(debug_level, TCP_TABMSG, "TCP_CONNECT_SOCKET");
+     | 09
+     |>10        connect ( rTCPConnect.sock, (struct sockaddr *) &addr, sizeof(addr) ) ;      /* 1° connect -ADD- */
+     |>11   if ( connect ( rTCPConnect.sock, (struct sockaddr *) &addr, sizeof(addr) ) < 0 )  /* 2° connect */
+     | 12   {                       ^^^^^^^
+     | 13        rTCPConnect.idmsg       = errno ;
+     | 14        rTCPConnect.return_code = -4    ;
+     | 15
+     | 16        PrintMessage(debug_level, TCP_TABMSG, "TCP_CONNECT_KO");
+     | 17        PrintMessage(debug_level, TCP_TABMSG, "TCP_CONNECT_SOCKET_KO");
+     | 18        switch ( rTCPConnect.idmsg )
+     | 19        {
+     | 20                 case EADDRNOTAVAIL : PrintMessage(debug_level, TCP_TABMSG, "EADDRNOTAVAIL");
+     | 21                                      rTCPConnect.msgDesc = malloc(strlen("TCP.CONNECT.EADDRNOTAVAIL"));
+     | 22                                      rTCPConnect.msgDesc = "TCP.CONNECT.EADDRNOTAVAIL";
+     | 23                                      break;
+     | 24
+     | 25                 case EAFNOSUPPORT  : PrintMessage(debug_level, TCP_TABMSG, "EAFNOSUPPORT");
+     | 26                                      rTCPConnect.msgDesc = malloc(strlen("TCP.CONNECT.EAFNOSUPPORT"));
+     | 27                                      rTCPConnect.msgDesc = "TCP.CONNECT.EAFNOSUPPORT";
+     | 28                                      break;
+     | 29
+     | 30                 case EALREADY      : PrintMessage(debug_level, TCP_TABMSG, "EALREADY");
+     | 31                                      rTCPConnect.msgDesc = malloc(strlen("TCP.CONNECT.EALREADY"));
+     | 32                                      rTCPConnect.msgDesc = "TCP.CONNECT.EALREADY";
+     | 33                                      break;
+     | 34
+     | 35                 case EBADF         : PrintMessage(debug_level, TCP_TABMSG, "EBADF");
+     | 36                                      rTCPConnect.msgDesc = malloc(strlen("TCP.CONNECT.EBADF"));
+     | 37                                      rTCPConnect.msgDesc = "TCP.CONNECT.EBADF";
+     |
+     | [cut]
+     |
+     | :q <enter>
+     |
+
+     performing a connection test, I get the error
+
+     | jack0e@jack0e-laptop:~/mytcpclient/bin$ ./myTCPClient --connect tcp://192.168.1.1:80 --debug +++tcp 
+     | Universal Client TCP version 0.0.5
+     | Raffaele Granito (c) 2008-2009 Licence GPLv2
+     | TCP::Resolving hostname... done.
+     | +Host [192.168.1.1] => IP [192.168.1.1]
+     | TCP::Verify Port Range... done.
+     | TCP::Opening the socket... done.
+     | TCP::Connectiong to socket server... error.
+     | I opened the socket but I can not connect to server.
+     | The specified socket is connection-mode and is already connected.
+     |
+     | PING tcp://192.168.1.1:80 (192.168.1.1) 0(0) bytes of data.
+     | 000000 byte from 192.168.1.1:80 tcp_seq=001 time=71 ms  [127] TCP.CONNECT.EISCONN fail.
+
+
+
+
+
+
+
+     >>> Example 8. The socket argument does not refer to a socket. [108|ENOTSOCK]
+
+     To generate this error, I modified the code.
+     Lines 10 and 11, I pass a bad pointer to the function connect (4). Correct the socket is 5. 
+
+     | jack0e@jack0e-laptop:~/mytcpclient/bin$ vi src/client/src/tcp/tcp.c
+     |
+     |
+     | [cut]
+     |
+     | 01   struct hostent *hp ;
+     | 02   memset(&addr,0,sizeof(addr));
+     | 03
+     | 04   addr.sin_addr.s_addr = inet_addr ( rTCPGetHostByName.tabAddress[0] ) ;
+     | 05   addr.sin_family = AF_INET;
+     | 06   addr.sin_port   = htons(porta);
+     | 07
+     | 08   PrintMessage(debug_level, TCP_TABMSG, "TCP_CONNECT_SOCKET");
+     | 09
+     |>10 //if ( connect ( rTCPConnect.sock, (struct sockaddr *) &addr, sizeof(addr) ) < 0 )
+     |>11   if ( connect (                4, (struct sockaddr *) &addr, sizeof(addr) ) < 0 )
+     | 12   {                       ^^^^^^^
+     | 13        rTCPConnect.idmsg       = errno ;
+     | 14        rTCPConnect.return_code = -4    ;
+     | 15
+     | 16        PrintMessage(debug_level, TCP_TABMSG, "TCP_CONNECT_KO");
+     | 17        PrintMessage(debug_level, TCP_TABMSG, "TCP_CONNECT_SOCKET_KO");
+     | 18        switch ( rTCPConnect.idmsg )
+     | 19        {
+     | 20                 case EADDRNOTAVAIL : PrintMessage(debug_level, TCP_TABMSG, "EADDRNOTAVAIL");
+     | 21                                      rTCPConnect.msgDesc = malloc(strlen("TCP.CONNECT.EADDRNOTAVAIL"));
+     | 22                                      rTCPConnect.msgDesc = "TCP.CONNECT.EADDRNOTAVAIL";
+     | 23                                      break;
+     | 24
+     | 25                 case EAFNOSUPPORT  : PrintMessage(debug_level, TCP_TABMSG, "EAFNOSUPPORT");
+     | 26                                      rTCPConnect.msgDesc = malloc(strlen("TCP.CONNECT.EAFNOSUPPORT"));
+     | 27                                      rTCPConnect.msgDesc = "TCP.CONNECT.EAFNOSUPPORT";
+     | 28                                      break;
+     | 29
+     | 30                 case EALREADY      : PrintMessage(debug_level, TCP_TABMSG, "EALREADY");
+     | 31                                      rTCPConnect.msgDesc = malloc(strlen("TCP.CONNECT.EALREADY"));
+     | 32                                      rTCPConnect.msgDesc = "TCP.CONNECT.EALREADY";
+     | 33                                      break;
+     | 34
+     | 35                 case EBADF         : PrintMessage(debug_level, TCP_TABMSG, "EBADF");
+     | 36                                      rTCPConnect.msgDesc = malloc(strlen("TCP.CONNECT.EBADF"));
+     | 37                                      rTCPConnect.msgDesc = "TCP.CONNECT.EBADF";
+     |
+     | [cut]
+     |
+     | :q <enter>
+     |
+
+     | jack0e@jack0e-laptop:~/mytcpclient/bin$ ./myTCPClient --connect tcp://192.168.1.1:80 --debug +++tcp 
+     | Universal Client TCP version 0.0.5
+     | Raffaele Granito (c) 2008-2009 Licence GPLv2
+     | TCP::Resolving hostname... done.
+     | +Host [192.168.1.1] => IP [192.168.1.1]
+     | TCP::Verify Port Range... done.
+     | TCP::Opening the socket... done.
+     | TCP::Connectiong to socket server...
+     | --- socket: [5] 
+     | error.
+     | I opened the socket but I can not connect to server.
+     | The socket argument does not refer to a socket.
+     | 
+     | PING tcp://192.168.1.1:80 (192.168.1.1) 0(0) bytes of data.
+     | 000000 byte from 192.168.1.1:80 tcp_seq=001 time=58 ms  [108] TCP.CONNECT.ENOTSOCK fail.
+
+
+
+
+
+     0x4.2 TCP Send  
+
+
+
+     0x4.2.1 Introdution.
+
+
+
+
+     0x4.2.2 Diagram.
+
+
+          TCPDisconnect ( sock )
+
+               O
+               |
+               '-----------------------------.
+                                             |
+                                   .---------+--------.
+                                   |       send       |
+                                   '---------+----.---'
+                                             |     \
+               .-----------------------------'      '--o sock address
+               |                                    '--o buffer  
+               O                                    '--o bufferLen 
+                                                    '--o ZERO [?]
+
+
+
+     0x4.2.3 Error Code.
+
+     =============================================================================================================
+     Table. SEND 
+     -------------------------------------------------------------------------------------------------------------
+     EAGAIN |                     !     |                                                     
+     EWOULDBLOCK                  !     |  The socket's file descriptor is marked O_NONBLOCK  
+                                  !     |  and the requested operation would block.           
+     EBADF                        !     |  The socket argument is not a valid file            
+     ECONNRESET                 1 | 104 |  A connection was forcibly closed by a peer.        
+     EDESTADDRREQ                 |     |  The socket is not connection-mode and no peer      
+                                  !     |  address is set.                                    
+     EINTR                        !     |  A signal interrupted send() before any data was    
+                                  !     |  transmitted.                                       
+     EMSGSIZE                     !     |  The message is too large to be sent all at once,   
+                                  !     |  as the socket requires.                            
+     ENOTCONN                     !     |  The socket is not connected or otherwise has not   
+                                  !     |  had the peer pre-specified.                        
+     ENOTSOCK                     !     |  The socket argument does not refer to a socket.    
+     EOPNOTSUPP                   !     |  The socket argument is associated with a socket    
+                                  !     |  that does not support one or more of the           
+                                  !     |  values set in flags.                               
+     EPIPE                        !     |  The socket is shut down for writing, or the socket 
+                                  !     |  is connection-mode and is no longer connected. In  
+                                  !     |  the latter case, and if the socket is of type      
+                                  !     |  SOCK_STREAM, the SIGPIPE signal is generated to    
+                                  !     |  the calling thread.                                
+     EACCES                       !     |  The calling process does not have the appropriate  
+                                  !     |  privileges.                                        
+     EIO                          !     |  An I/O error occurred while reading from or        
+                                  !     |  writing to the file system.                        
+     ENETDOWN                     !     |  The local network interface used to reach the      
+                                  !     |  destination is down.                               
+     ENETUNREACH                  !     |  No route to the network is present.                
+     ENOBUFS                      !     |  Insufficient resources were available in the       
+                                  !     |  system to perform the operation.                   
+     =============================================================================================================
+
+
+
+     0x4.2.4 Examples TCP Send. 
+
+     >>> Example 1. A connection was forcibly closed by a peer. 
+
+
+     | jack0e@jack0e-laptop:~/mytcpclient/bin$ ./myTCPClient --connect tcp://www.tim.it:80 \
+     | > --message "GET / HTTP/1.1\n\n" \
+     | > --debug +++tcp \
+     | > -Tt 1
+     |
+     | Universal Client TCP version 0.0.5
+     | Raffaele Granito (c) 2008-2009 Licence GPLv2
+     | TCP::Resolving hostname... done.
+     | +Host [www.tim.it] => IP [194.243.135.200]
+     | TCP::Verify Port Range... done.
+     | TCP::Opening the socket... done.
+     | TCP::Connectiong to socket server... done.
+     | TCP::Calculate len request... done.
+     | TCP::Send request to Server...(GET / HTTP/1.1\n\n)  done.
+     | TCP::opening datastore... done.
+     | +Datastore [/tmp/.myTCPClient.OutputFile.txt]
+     | TCP::setting timeout... done.
+     | +Value Timestamp [1]
+     | TCP::waiting, reading and storing response from server : WR-1 error.
+     | I received a error from server.
+     | Remote host reset the connection request.
+     |
+     | TCP::closing datastore... done.
+     | TCP::shutdown the socket... done.
+     | TCP::close the socket... done.
+     | PING tcp://www.tim.it:80 (194.243.135.200) 18(18) bytes of data.
+     | 000000 byte from www.tim.it:80 tcp_seq=001 time=58 ms    [104] TCP.RECV.ECONNRESET fail.
+
+
+
+
+
+     0x4.3 TCP Disconnect 
+
+
+
+     0x4.3.1 Introdution.
+
+
+     ...and the messages 1-4 are the TCP CLOSE SESSION (1,2 Client Close. 3,4 Server Close)
+
+     .--------.                                 .----------.
+     |        |       [1] FIN ACK Message       |          |
+     | Client | ------------------------------> |  Server  |
+     |        |                                 |          |
+     |        |       [2] ACK Message           |          |
+     |        | <------------------------------ |          |
+     |        |                                 |          |
+     |        |                                 |          |
+     |        |                                 |          |
+     |        |                                 |          |
+     |        |       [3] FIN ACK Message       |          |
+     |        | <------------------------------ |          |
+     |        |                                 |          |
+     |        |       [4] ACK Message           |          |
+     |        | ------------------------------> |          |
+     |        |                                 |          |
+     '--------'                                 '----------'
+
+
+
+
+     0x4.3.2 Diagram.
+
+
+          TCPDisconnect ( sock )
+
+               O
+               |
+               '-----------------------------.
+                                             |
+                              .--------------+------------.
+                              |          shutdown         |
+                              '--------------+----.-------'
+                                             |     \
+                                             |      '--o sock address 
+                                             |      '--o SHUT_RDWR 
+                                             |
+                                   .---------+--------.
+                                   |       close      |
+                                   '---------+----.---'
+                                             |     \
+               .-----------------------------'      '--o sock address
+               |                                    
+               O  
+
+
+     0x4.3.3 Error Code.
+
+     0x4.3.4 Examples TCP Disconnect.
+
+
+
+
+
+
+
+
+ 
+
+0x5. Protocol SSL
+
+
+     0x5.1 SSL Connect 
+
+           [...] 
+
+
+
+     0x5.2 Cipher Suite
+
+        
+     Di seguito è illustrata la lista di tutte le stringhe di cifrari e il loro significato.
+
+     DEFAULT     : La lista dei cifrari di default. Questa è definita a tempo di compilazione 
+                   ed è normalmente ALL:!ADH:RC4+RSA:+SSLv2:@STRENGHT. Dovrebbe essere la prima 
+                   stringa di cifrari specificata.
+
+     ALL         : Tutte le cipher suite, tranne il cifrario eNULL, dovrebbero essere 
+                   esplicitamente abilitati.
+     HIGH        : Cipher suite a cifratura “high”. Questo attualmente significa usare una 
+                   lunghezza della chiave pari a 128 bit.
+     MEDIUM      : Cipher suite a cifratura “medium”, attualmente questi usano 128 bit per cifrare.
+     LOW         : Cipher suite a cifratura “low”, attualmente questi usano algoritmi di 
+                   cifratura a 64 o 56 bit escludendo l’esportazione delle cipher suite.
+     EXP,EXPORT  : Esporta algoritmi di cifratura. Include algoritmi a 40 e 56 bit.
+     EXPORT40    : Esporta algoritmi di cifratura a 40 bit.
+     EXPORT56    : Esporta algoritmi di cifratura a 56 bit.
+     eNULL,NULL  : I cifrari “NULL”, cioè quelli che non offrono cifratura. Poichè essi non 
+                   offrono cifratura per niente e sono un rischio per la sicurezza, vengono 
+                   disabilitati a meno che non vengano esplicitamente inclusi.
+     ANULL       : Le cipher suites non offrono l’autenticazione. Questo è fatto attualmente 
+                   con l’algoritmo anonimo DH. Queste cipher suite sono soggette ad un attacco 
+                   “man in the middle” per cui il loro uso è di solito scoraggiato.
+     kRSA, RSA   : Cipher suite che usano lo scambio di chiavi di RSA.
+     KEDH        : Cipher suites che usano l’accordo sulle chiavi DH.
+     kDHr, kDHd  : Cipher suite che usano l’accordo sulle chiavi DH ed i certificati DH firmati 
+                   da CAs con chiavi RSA e DSS rispettivamente. Non implementate.
+     aRSA        : Cipher suites che usano l’autenticazione RSA, cioè i certificati portati con le chiavi RSA.
+     aDSS, DSS   : Cipher suites che usano l’autenticazione DSS, cioè i certificati portati con le chiavi DSS.
+     aDH         : Cipher suites che usano in effetti l’autenticazione DH, cioè i certificati 
+                   portati con le chiavi DH. Non implementate.
+     kFZA, 
+     aFZA, 
+     eFZA, 
+     FZA         : Cipher suites che usano lo scambio di chiavi FORTEZZA, autenticazione, 
+                   codificazione o tutti gli algoritmi FORTEZZA. Non implementate.
+     TLSv1, 
+     SSLv3, 
+     SSLv2       : TLSv1.0, SSLv3.0, o SSLv2.0 cipher suites rispettivamente.
+     DH          : Cipher suites che usano DH, includendo DH anonimi.
+     ADH         : Cipher suites DH anonime.
+     3DES        : Cipher suites che usano il DES triplo.
+     DES         : Cipher suites che usano il DES (non il DES triplo).
+     RC4         : Cipher suites che usano RC4.
+     RC2         : Cipher suites che usano RC2.
+     IDEA        : Cipher suites che usano IDEA.
+     MD5         : Cipher suites che usano MD5.
+     SHA1, SHA   : Cipher suites che usano SHA1.
+
+
+     Note
+
+     Le modalità DH non banali sono attualmente non implementate in OpenSSL perché non c’è supporto ai certificati DH.
+     Qualche versione compilata di OpenSSL potrebbe non includere qui tutte le liste di cifrari poiché alcuni cifrari vengono esclusi a tempo di compilazione.
+     Esempi
+
+     1) Mostrare un listato di tutti i cifrari OpenSSL inclusi i cifrari NULL.
+        openssl ciphers –v ‘ ALL:eNULL’
+
+     2) Includere tutti i cifrari eccetto NULL e i DH anonimi e poi li ordina per forza:
+        openssl ciphers –v ‘ ALL:!ADH:@STRENGTH’
+
+     3) Includere soltanto il cifrario 3DES e poi pone alla fine i cifrari RSA:
+        openssl ciphers –v ‘3DES:+RSA’
+ 
+     4) Completo di tutto
+        openssl ciphers -v "ALL:eNULL:aNULL"        
+
+
+
+
+
+
+     0x5.3 Test SSL Server. 
+
+           0x5.3.1 Create Server Identity, Certification Authority and Truststore.
+
+     >>> STEP 1. Create RSA private key for host www.alice.org using OpenSSL. 
+     The password is used by OpenSSL to encrypt the private key in 3des
+
+     | jack0e@jack0e-laptop:~/mytcpclient/bin$ openssl genrsa -des3 1024 > ../identity/www.alice.org.key
+     | Generating RSA private key, 1024 bit long modulus
+     | ....++++++
+     | .......++++++
+     | e is 65537 (0x10001)
+     | Enter pass phrase: ***************** 
+     | Verifying - Enter pass phrase: ******************* 
+
+     done,
+
+     | jack0e@jack0e-laptop:~/Desktop/PdS/Collaudo/SSL/myTCPClient$ cat identity/www.alice.org.key 
+     | -----BEGIN RSA PRIVATE KEY-----
+     | Proc-Type: 4,ENCRYPTED
+     | DEK-Info: DES-EDE3-CBC,1DC8D0F055305126
+     |
+     | dlPEtyulD79SPitw7BFf9U9cJyDd316D5nrdrn2VnErAi9tfbDq/fr8uNDxSy9Kd
+     | wSK+F520Arg93KNEy5HPCFUhXMxfrnJySngMswQgP3J0D4Z3oQzxJEPCtYNbsDHO
+     | BzrY/OntKAS4a+8fQMZXNRHjtaueKzXI3Y+eBZ8VXzdjKWrG/a19iHmRSJaHu/Eo
+     | M3XyIOhmyLxz080exhKMOyjglKMUzSbwjjQGgU7CbWNXrmNxJ6zzQpEYGoBxzeup
+     | CxojAaYjW48M4uAyAc/SbV5aQ78dpfmN8GMOIfjEHNEKk5WXGiGBUb/cO41UBC+u
+     | 02r/mvRcK6Y+RJK1hJOCPdQ4qzmPUBBoMxY/SmVF4jMigQkT270tteydF6NQ8RHb
+     | fRAlbDusTowkSRi0FAnrx5xM1pmHc9s12JfUB/jEnTvkiYYcAoCPJukboPfyr1H+
+     | JPscDJ2r8CveNEBtBaBU2uHhJ5T4dNonpxGyYEXPp94cDf2CqNrei9JMK4bLPqCu
+     | IG6AHi9f/ADXrsJOodSY0xoLzjsUhPUZGF4aJohneOD+6VrBW23ou1lxkh3zodMR
+     | vluVLzA+5t8TtfURfto1FaBvcH95zHXEIYsV8L+2uZgPLRw5LFxFt2rKHdTo/bwo
+     | 5QtqWEguCS+x2M2hZI2OhQ/ZyWxg4WAgyWSY0oW6XhnmcsB6ax4b2J6y+qFzJbaf
+     | FM+Ny6JwkS3FwJtgqE4j2HF0dt2/GGYJWteQvkmQEOFWClgD3q/3Hrc9rIteZhuL
+     | 0EF3EOa7iKSSTKYrLEOtsAUJCMIZT4aBoiC5vAtiaC4awHTXrqaWfA==
+     | -----END RSA PRIVATE KEY-----
+
+
+
+     >>> STEP 2: certificate request, which means creation of key public and association 
+     of this to a person|host|device. The request must be signed by a certification authority 
+     (for example Verisign). The request signed produce the certificate. 
+ 	
+     | jack0e@jack0e-laptop:~/mytcpclient/bin$ openssl req -new \
+     | -key ../identity/www.alice.org.key \
+     | -out ../identity/www.alice.org.csr
+     |
+     | Enter pass phrase for identity/www.alice.org.key: **********************  <-----.  
+     | You are about to be asked to enter information that will be incorporated        | 
+     | into your certificate request.                                                  | 
+     | What you are about to enter is what is called a Distinguished Name or a DN.     | 
+     | There are quite a few fields but you can leave some blank                       | 
+     | For some fields there will be a default value.                             PassPharse
+     | If you enter '.', the field will be left blank.                     for decrypt private key 
+     | -----
+     | Country Name (2 letter code) [AU]                          : IT                 X  
+     | State or Province Name (full name) [Some-State]            : Italy              | 
+     | Locality Name (eg, city) []                                : Rome               |  Owner X.509 certificate 
+     | Organization Name (eg, company) [Internet Widgits Pty Ltd] : Alice ltd          |  
+     | Organizational Unit Name (eg, section) []                  : Information Tecn   |  
+     | Common Name (eg, YOUR name) []                             : www.alice.org      |  
+     | Email Address []                                           : admin@alice.org    X 
+     |
+     | Please enter the following 'extra' attributes
+     | to be sent with your certificate request
+     | A challenge password []:
+     | An optional company name []:
+
+
+     Now, i verify it.
+
+     | jack0e@jack0e-laptop:~/mytcpclient/bin$ openssl req \
+     | -text \
+     | -noout \
+     | -verify \
+     | -in ../identity/www.alice.org.csr 
+     |
+     | Verify OK
+     | Certificate Request:
+     |     Data:
+     |           Version: 0 (0x0)
+     |           Subject: C=IT, ST=Italy, L=Rome, O=Alice ltd, OU=Information Tecnology, 
+     |                    CN=www.alice.org/emailAddress=admin@alice.org
+     |           Subject Public Key Info:
+     |              Public Key Algorithm: rsaEncryption
+     |              RSA Public Key: (1024 bit)
+     |                  Modulus (1024 bit):
+     |                    00:e1:43:04:cc:1c:38:2e:aa:7c:61:0a:63:b5:0e:
+     |                    50:86:d7:b8:36:cb:95:ad:e1:dc:b4:44:38:22:41:
+     |                    10:26:c8:22:63:91:15:7c:c1:1f:0c:62:26:cc:44:
+     |                    b5:33:70:93:26:22:39:33:5c:f8:eb:d0:61:a1:7c:
+     |                    dd:1f:00:8a:6e:bc:bf:ce:ab:7f:6d:56:83:5a:ae:
+     |                    68:dd:b6:8b:07:18:e2:86:4a:6b:fa:bb:4f:29:ac:
+     |                    dc:29:44:98:12:d7:2c:fa:94:5d:ad:a1:b8:28:32:
+     |                    17:d6:f5:f4:35:23:30:b6:44:a1:fd:5e:49:a3:ca:
+     |                    12:1a:12:9e:c5:07:73:ef:49
+     |                 Exponent: 65537 (0x10001)
+     |              Attributes:
+     |                 a0:00
+     |          Signature Algorithm: sha1WithRSAEncryption
+     |                 3a:cd:f3:c3:28:12:85:31:9c:2b:1e:62:54:e1:e7:04:4a:1b:
+     |                 85:53:9e:5c:99:d8:d9:8d:4d:05:18:37:23:50:62:50:3a:1b:
+     |                 5f:8f:b0:7c:20:ca:26:43:85:a3:f7:0a:45:ca:fc:2a:3f:5c:
+     |                 02:bd:f1:e8:4d:32:4d:6a:bd:7b:82:6a:50:1f:38:7f:e8:3b:
+     |                 2b:9d:02:dd:a8:15:2d:ef:61:52:51:83:9b:ab:6f:a3:f1:11:
+     |                 c0:23:a2:ad:38:6e:5d:c3:29:56:1d:b3:94:a3:e3:8d:f7:72:
+     |                 ec:5c:e5:71:83:d2:01:1f:69:39:61:bd:c5:ff:e0:f6:65:fc:
+     |                 41:f0
+
+
+
+
+     >>> STEP 4: Create my-certification-Authority for my TEST.
+
+     OpenSSL includes CA.pl the script to create a pretend CA, return to Test and 
+     development environments. I used that. 
+
+     | jack0e@jack0e-laptop:~/mytcpclient/bin$ /usr/lib/ssl/misc/CA.pl -newca
+     | CA certificate filename (or enter to create)  <ENTER> 
+     |
+     | Making CA certificate ...
+     | Generating a 1024 bit RSA private key
+     | ..++++++
+     | ......................................................++++++
+     | writing new private key to './demoCA/private/cakey.pem'
+     | Enter PEM pass phrase: **********************                            | passpharse for encrypt 
+     | Verifying - Enter PEM pass phrase: **************************            | CA private key 
+     | -----
+     | You are about to be asked to enter information that will be incorporated
+     | into your certificate request.
+     | What you are about to enter is what is called a Distinguished Name or a DN.
+     | There are quite a few fields but you can leave some blank
+     | For some fields there will be a default value,                    .------ DN 
+     | If you enter '.', the field will be left blank.                   V
+     | -----
+     | Country Name (2 letter code) [AU]                          : IT
+     | State or Province Name (full name) [Some-State]            : Italia
+     | Locality Name (eg, city) []                                : Rome
+     | Organization Name (eg, company) [Internet Widgits Pty Ltd] : Certification Authority [for TEST]
+     | Organizational Unit Name (eg, section) []                  :
+     | Common Name (eg, YOUR name) []                             : localhost
+     | Email Address []                                           :      
+     |
+     | Please enter the following 'extra' attributes
+     | to be sent with your certificate request
+     | A challenge password []:
+     | An optional company name []:
+     | Using configuration from /usr/lib/ssl/openssl.cnf
+     | Enter pass phrase for ./demoCA/private/cakey.pem: *********************** 
+     | Check that the request matches the signature
+     | Signature ok
+     | Certificate Details:
+     |         Serial Number:
+     |             dc:be:98:0a:2e:09:e9:e6
+     |         Validity
+     |             Not Before: Oct 22 14:14:42 2008 GMT
+     |             Not After : Oct 22 14:14:42 2011 GMT
+     |         Subject:
+     |             countryName               = IT
+     |             stateOrProvinceName       = Italia
+     |         organizationName              = Certification Authority [for TEST]
+     |         commonName                    = localhost
+     |         X509v3 extensions:
+     |             X509v3 Subject Key Identifier: 
+     |                 E5:C1:DC:34:3A:4B:8A:B7:AA:2E:1D:8C:BC:D1:8F:CA:0F:41:59:28
+     |             X509v3 Authority Key Identifier: 
+     |                 keyid:E5:C1:DC:34:3A:4B:8A:B7:AA:2E:1D:8C:BC:D1:8F:CA:0F:41:59:28
+     |                 DirName:/C=IT/ST=Italia/O=Certification Authority [for TEST]/CN=localhost
+     |                 serial:DC:BE:98:0A:2E:09:E9:E6
+     |
+     |             X509v3 Basic Constraints: 
+     |                 CA:TRUE
+     | Certificate is to be certified until Oct 22 14:14:42 2011 GMT (1095 days)
+     | 
+     | Write out database with 1 new entries
+     | Data Base Updated
+     | 
+	
+     CA is an entity like all the others, with a private key and a certificate. 
+     In my case CA is the guarantor of itself. The certificate is self generated.
+
+     Certification Autority -----.-----> private key : ./demoCA/private/cakey.pem
+                                 '-----> certificate : ./demoCA/cacert.pem 
+
+
+
+     >>> STEP 5: creation of the certificate for the host www.alice.org 
+
+     | jack0e@jack0e-laptop:~/mytcpclient/bin$ openssl ca -policy policy_anything \
+     | -keyfile ./demoCA/private/cakey.pem \
+     | -cert ./demoCA/cacert.pem \
+     | -in ../identity/www.alice.org.csr \
+     | -out ../identity/www.alice.org.crt \
+     | -days 365
+     |
+     | Using configuration from /usr/lib/ssl/openssl.cnf
+     | Enter pass phrase for ./demoCA/private/cakey.pem: ********************* 
+     | Check that the request matches the signature
+     | Signature ok
+     | Certificate Details:
+     |         Serial Number:
+     |             dc:be:98:0a:2e:09:e9:e7
+     |         Validity
+     |             Not Before: Oct 22 14:50:06 2008 GMT
+     |             Not After : Oct 22 14:50:06 2009 GMT
+     |         Subject:
+     |             countryName               = IT
+     |             stateOrProvinceName       = Italy
+     |             localityName              = Rome
+     |             organizationName          = Alice ltd
+     |             organizationalUnitName    = Information Tecnology
+     |             commonName                = www.alice.org
+     |             emailAddress              = admin@alice.org
+     |         X509v3 extensions:
+     |             X509v3 Basic Constraints: 
+     |                 CA:FALSE
+     |             Netscape Comment: 
+     |                 OpenSSL Generated Certificate
+     |             X509v3 Subject Key Identifier: 
+     |                 DC:71:F6:DB:90:2B:37:B4:A5:96:64:A7:41:2F:AF:EE:2C:62:87:7A
+     |             X509v3 Authority Key Identifier: 
+     |                 keyid:E5:C1:DC:34:3A:4B:8A:B7:AA:2E:1D:8C:BC:D1:8F:CA:0F:41:59:28
+     |
+     | Certificate is to be certified until Oct 22 14:50:06 2009 GMT (365 days)
+     | Sign the certificate? [y/n]:y
+     |
+     | 1 out of 1 certificate requests certified, commit? [y/n]y
+     | Write out database with 1 new entries
+     | Data Base Updated
+     |
+
+     Ok. the host www.alice.org has a identity
+
+     Now, i rename the CA's certificate in identity/CA.www.alice.org.pem 
+     and create a keystore PEM for to store togheter private and certificate for host www.alice.org 
+
+     | jack0e@jack0e-laptop:~/mytcpclient/bin$ cp demoCA/cacert.pem ../identity/CA.www.alice.org.pem
+     | jack0e@jack0e-laptop:~/mytcpclient/bin$ cat ../identity/www.alice.org.key >  ../identity/www.alice.org.keystore.pem
+     | jack0e@jack0e-laptop:~/mytcpclient/bin$ cat ../identity/www.alice.org.crt >> ../identity/www.alice.org.keystore.pem
+ 
+     www.alice.org --------.------> private key         : ../identity/www.alice.org.key 
+                           |------> certificate         : ../identity/www.alice.org.crt 
+                           |------> keystore (key+cert) : ../identity/www.alice.org.keystore.pem 
+                           '------> certificate CA      : ../identity/CA.www.alice.org.pem       
+
+
+     I write in my /etc/hosts a new row to associate the DQFN www.alice.org to localhost  
+
+     | jack0e@jack0e-laptop:~/mytcpclient/bin$ cat /etc/hosts
+     | 127.0.0.1       localhost
+     | 127.0.0.1       jack0e-laptop
+     | 127.0.0.1       www.alice.org            <----- New Row 
+
+     resolve test :)
+
+     | jack0e@jack0e-laptop:~/mytcpclient/bin$ ping www.alice.org
+     | PING www.alice.org (127.0.0.1) 56(84) bytes of data.
+     | 64 bytes from localhost (127.0.0.1): icmp_seq=1 ttl=64 time=0.037 ms
+     | 64 bytes from localhost (127.0.0.1): icmp_seq=2 ttl=64 time=0.031 ms
+     |
+     | --- www.alice.org ping statistics ---
+     | 2 packets transmitted, 2 received, 0% packet loss, time 1001ms
+     | rtt min/avg/max/mdev = 0.031/0.034/0.037/0.003 ms
+
+
+     finish. The host www.alice.org live and has a identity.
+
+
+
+           0x5.3.2 Startup TEST SSL Server 
+
+     Start-Up service SSL on host www.alice.org 
+
+     Now. I use OpenSSL for start-up a SSL service on host www.alice.org.  
+     I need an SSL server for the following examples. 
+
+     | jack0e@jack0e-laptop:~/mytcpclient/bin$ openssl s_server -accept 8443 \
+     | -key ../identity/www.alice.org.key \
+     | -keyform PEM \ 
+     | -cert ../identity/www.alice.org.crt \
+     | -certform PEM \
+     | -CAfile ../identity/CA.www.alice.org.pem 
+     |
+     | Verify depth is 0
+     | Enter pass phrase for ../identity/www.alice.org.key: ********************** 
+     | Using default temp DH parameters
+     | Using default temp ECDH parameters
+     | ACCEPT
+     |
+
+     Open new shell per connection test...
+	
+
+
+
+
+
+     0x5.4 Examples SSL Connection.
+     
+
+     >>> Example 1. Connection SSL (the client not specify any truststore. It havent CA tust)
+
+     | jack0e@jack0e-laptop:~/mytcpclient/bin$ ./bin/myTCPClient --connect ssl://www.alice.org:8443  --debug +++tcp+++ssl
+     |
+     | Universal Client TCP version 0.0.5
+     | Raffaele Granito (c) 2008-2009 Licence GPLv2
+     | TCP::Resolving hostname... done.
+     | +Host [www.alice.org] => IP [127.0.0.1]
+     | TCP::Verify Port Range... done.
+     | TCP::Opening the socket... done.
+     | TCP::Connectiong to socket server... done.
+     | SSL::Context::creating context client... 
+     | +Initialize SSL Library.
+     | +Selected SSLVersion.
+     | +Create SSL Context
+     | +add CipherSuite [none]. Setting Default.
+     | +add Certificate Client [file: missing]. No mutual authentication *Warning*
+     | +add Truststore CA [file: missing]. No Authentication Server *Warning*
+     | +OK
+     |
+     | SSL::Create Socket SSL... done
+     | SSL::SocketCTXGet::get version SSL/TLS client... done
+     | +SSL Version Client [TLSv1]
+     | SSL::SocketCTXGet::get ciphersuite client... done
+     | +SSL CipherSuite Client [25][DHE-RSA-AES256-SHA:DHE-DSS-AES256-SHA:AES256-SHA:EDH-RSA-DES-CBC3-SHA:EDH-DSS-DES-CBC3-SHA:
+     |                              DES-CBC3-SHA:DES-CBC3-MD5:DHE-RSA-AES128-SHA:DHE-DSS-AES128-SHA:AES128-SHA:RC2-CBC-MD5:RC4-SHA:
+     |                              RC4-MD5:RC4-MD5:EDH-RSA-DES-CBC-SHA:EDH-DSS-DES-CBC-SHA:DES-CBC-SHA:DES-CBC-MD5:
+     |                              EXP-EDH-RSA-DES-CBC-SHA:EXP-EDH-DSS-DES-CBC-SHA:EXP-DES-CBC-SHA:EXP-RC2-CBC-MD5:
+     |                              EXP-RC2-CBC-MD5:EXP-RC4-MD5:EXP-RC4-MD5]
+     | +Version SSL, symmetric encryption algorithm negoziated [TLSv1/SSLv3 DHE-RSA-AES256-SHA 256]
+     | SSL::Handeshake... ok
+     | SSL::ServerAuthentication::Getting certificate server... done
+     |
+     |
+     | SSL::ServerAuthentication::Verify certificate... fail                              X 
+     | +The certificate received is *NOT* valid. *Warning*                                | 
+     |                                                                                    |  
+     | X509_V_ERR_SELF_SIGNED_CERT_IN_CHAIN                                               | 
+     | A self-signed certificate exists in the certificate chain.                         |  Warning [...] 
+     | The certificate chain could be built up using the untrusted certificates,          | 
+     | but the root CA could not be found locally.                                        X 
+     | 
+
+     __CUT__
+
+
+     Warning! insecure connection.
+
+     The client does not know the certification authority that issued the 
+     certificate to host contacted www.alice.org
+	
+     The identity received could be false!  
+
+     See next example, i added Certification Authority ;)     
+
+
+
+     >>> Example 2. Connection SSL (truststore for to store the only CA trust) 	
+
+     The client knows and trusts the certification authority that issued the certificate of www.alice.org 
+
+     | jack0e@jack0e-laptop:~/tmp/myTCPClient$ ./bin/myTCPClient \
+     | --connect ssl://www.alice.org:8443 \
+     | --truststore ../../identity/CA.www.alice.org.pem \
+     | --debug +++tcp+++ssl
+     |
+     | Universal Client TCP version 0.0.5
+     | Raffaele Granito (c) 2008-2009 Licence GPLv2
+     | TCP::Resolving hostname... done.
+     | +Host [www.alice.org] => IP [127.0.0.1]
+     | TCP::Verify Port Range... done.
+     | TCP::Opening the socket... done.
+     | TCP::Connectiong to socket server... done.
+     | SSL::Context::creating context client... 
+     | +Initialize SSL Library.
+     | +Selected SSLVersion.
+     | +Create SSL Context
+     | +add CipherSuite [none]. Setting Default.
+     | +add Certificate Client [file: missing]. No mutual authentication *Warning*
+     | +add Truststore CA [file: ../../identity/CA.www.alice.org.pem].
+     | +OK
+     |
+     | SSL::Create Socket SSL... done
+     | SSL::SocketCTXGet::get version SSL/TLS client... done
+     | +SSL Version Client [TLSv1]
+     | SSL::SocketCTXGet::get ciphersuite client... done
+     | +SSL CipherSuite Client [25][ DHE-RSA-AES256-SHA      :
+     |                               DHE-DSS-AES256-SHA      :
+     |                               AES256-SHA              :
+     |                               EDH-RSA-DES-CBC3-SHA    :
+     |                               EDH-DSS-DES-CBC3-SHA    :
+     |                               DES-CBC3-SHA            :
+     |                               DES-CBC3-MD5            :
+     |                               DHE-RSA-AES128-SHA      :
+     |                               DHE-DSS-AES128-SHA      :
+     |                               AES128-SHA              :
+     |                               RC2-CBC-MD5             :
+     |                               RC4-SHA                 :
+     |                               RC4-MD5                 :
+     |                               RC4-MD5                 :
+     |                               EDH-RSA-DES-CBC-SHA     :
+     |                               EDH-DSS-DES-CBC-SHA     :
+     |                               DES-CBC-SHA             :
+     |                               DES-CBC-MD5             :
+     |                               EXP-EDH-RSA-DES-CBC-SHA :
+     |                               EXP-EDH-DSS-DES-CBC-SHA :
+     |                               EXP-DES-CBC-SHA         :
+     |                               EXP-RC2-CBC-MD5         :
+     |                               EXP-RC2-CBC-MD5         :
+     |                               EXP-RC4-MD5             :
+     |                               EXP-RC4-MD5 ]
+     |
+     | +Version SSL, symmetric encryption algorithm negoziated [TLSv1/SSLv3 DHE-RSA-AES256-SHA 256]
+     | SSL::Handeshake... ok
+     |
+     | __CUT__
+
+
+     WARNING! This is a insecure connection because we do not know what ciphersuite 
+     the server considers valid. For example, if i come back server ssl shell   
+     i can to read same information about ssl session. 	
+     The shared ciphersuite are valid for both the client and both the server. 
+     They are sorted by order of preference of the client, the more secure to less secure.
+     In fact, the server during the negotiation chooses the first: DHE-RSA-EAS256-SHA.  
+     In the list are insecure ciphersuite and a client could ask the server to use one of these. 
+     There ciphersuite (is not our case) that do not provide such as encryption of 
+     the channel but only authentication or only integrity (for example NULL-SHA or NULL-MD5).
+
+     | ACCEPT
+     | -----BEGIN SSL SESSION PARAMETERS-----
+     | MHUCAQECAgMBBAIAOQQgSQjvtSnmTV34gjAWkbL2xeQoGpm5ErjCCq9X/qf+6OsE
+     | MMFwNQjkjWs/4O57rnUWkWA4/T6z2RHqLuItCreE+rRCIdeXIeTPhA4bnEt8U71y
+     | LqEGAgROVkMpogQCAgEspAYEBAEAAAA=
+     | -----END SSL SESSION PARAMETERS-----
+     | Shared ciphers:DHE-RSA-AES256-SHA:DHE-DSS-AES256-SHA:AES256-SHA:EDH-RSA-DES-CBC3-SHA:EDH-DSS-DES-CBC3-SHA:DES-CBC3-SHA:
+     |                DHE-RSA-AES128-SHA:DHE-DSS-AES128-SHA:AES128-SHA:RC4-SHA:RC4-MD5:EDH-RSA-DES-CBC-SHA:EDH-DSS-DES-CBC-SHA:
+     |                DES-CBC-SHA:EXP-EDH-RSA-DES-CBC-SHA:EXP-EDH-DSS-DES-CBC-SHA:EXP-DES-CBC-SHA:EXP-RC2-CBC-MD5:EXP-RC4-MD5
+     | CIPHER is DHE-RSA-AES256-SHA
+     | ERROR
+     | shutting down SSL
+     | CONNECTION CLOSED
+     | ACCEPT
+
+
+
+   
+     >>> Example 3. Connection SSL (verify shared ciphersuite) 
+     	
+     An SSL client can select a shortlist of chipersuite be used in order of preference. 
+     For example, i can force the server to use the chipersuite EXP-RC4-MD5, 
+     if it is considered valid by the server.   
+
+     | jack0e@jack0e-laptop:~/tmp/myTCPClient$ ./bin/myTCPClient \
+     | --connect ssl://www.alice.org:8443 \
+     | --truststore ../../identity/CA.www.alice.org.pem \
+     | --ciphersuite EXP-RC2-CBC-MD5:EXP-RC4-MD5
+     | --debug +++tcp+++ssl
+     |
+     | Universal Client TCP version 0.0.5
+     | Raffaele Granito (c) 2008-2009 Licence GPLv2
+     | TCP::Resolving hostname... done.
+     | +Host [www.alice.org] => IP [127.0.0.1]
+     | TCP::Verify Port Range... done.
+     | TCP::Opening the socket... done.
+     | TCP::Connectiong to socket server... done.
+     | SSL::Context::creating context client... 
+     | +Initialize SSL Library.
+     | +Selected SSLVersion.
+     | +Create SSL Context
+     | +add CipherSuite [EXP-RC2-CBC-MD5:EXP-RC4-MD5].
+     | +add Certificate Client [file: missing]. No mutual authentication *Warning*
+     | +add Truststore CA [file: ../../identity/CA.www.alice.org.pem].
+     | +OK
+     | 
+     | SSL::Create Socket SSL... done
+     | SSL::SocketCTXGet::get version SSL/TLS client... done
+     | +SSL Version Client [TLSv1]
+     | SSL::SocketCTXGet::get ciphersuite client... done
+     | +SSL CipherSuite Client [4][EXP-RC2-CBC-MD5:EXP-RC2-CBC-MD5:EXP-RC4-MD5:EXP-RC4-MD5]
+     | +Version SSL, symmetric encryption algorithm negoziated [TLSv1/SSLv3 EXP-RC2-CBC-MD5 40]
+     | SSL::Handeshake... ok
+     |
+     | __CUT__
+
+
+
+     Come back to server SSL shell... In shared ciphers there is EXP-RC2-MD5 only this time.
+     RC4 is a symmetric encryption algorithm because it provides a key 40-bit.
+
+     | ACCEPT
+     | Generating temp (512 bit) RSA key...
+     | -----BEGIN SSL SESSION PARAMETERS-----
+     | MHUCAQECAgMBBAIABgQg0WHkP/7rx+cb1ryZsA7sMcc2p8aUarCKMR9dkA+ik58E
+     | MMP3R3iQamD9ZKvq6OhfPTyGoOm/uGCMr7/TOd39Tgb6ZqOw2fucdagcEpuy1d8c
+     | iaEGAgROVkXdogQCAgEspAYEBAEAAAA=
+     | -----END SSL SESSION PARAMETERS-----
+     | Shared ciphers:EXP-RC2-CBC-MD5:EXP-RC4-MD5
+     | CIPHER is EXP-RC2-CBC-MD5
+     | ERROR
+     | shutting down SSL
+     | CONNECTION CLOSED
+     | ACCEPT
+
+     This time, i ask to use some ciphersuites that my server ssl not supported
+     The handshake operation is failure. This myTCPClient version not known about it. 
+     The ciphersuite NULL-MD5 and NULL-SHA are ensicure for to send reserved data
+     because the transit are not encrypted. 
+
+     | jack0e@jack0e-laptop:~/tmp/myTCPClient$ ./bin/myTCPClient \
+     | --connect ssl://www.alice.org:8443 \
+     | --truststore ../../identity/CA.www.alice.org.pem \
+     | --ciphersuite NULL-MD5:NULL-SHA 
+     | --debug +++tcp+++ssl
+     |
+     | Universal Client TCP version 0.0.5
+     | Raffaele Granito (c) 2008-2009 Licence GPLv2
+     | TCP::Resolving hostname... done.
+     | +Host [www.alice.org] => IP [127.0.0.1]
+     | TCP::Verify Port Range... done.
+     | TCP::Opening the socket... done.
+     | TCP::Connectiong to socket server... done.
+     | SSL::Context::creating context client... 
+     | +Initialize SSL Library.
+     | +Selected SSLVersion.
+     | +Create SSL Context
+     | +add CipherSuite [NULL-MD5:NULL-SHA].
+     | +add Certificate Client [file: missing]. No mutual authentication *Warning*
+     | +add Truststore CA [file: ../../identity/CA.www.alice.org.pem].
+     | +OK
+     |
+     | SSL::Create Socket SSL... done
+     | SSL::SocketCTXGet::get version SSL/TLS client... done
+     | +SSL Version Client [TLSv1]
+     | SSL::SocketCTXGet::get ciphersuite client... done
+     | +SSL CipherSuite Client [2][NULL-MD5:NULL-SHA]
+     | SSL::Handeshake... ko
+     | unknown error.
+     | SSL_ERROR_SSL
+     | An error occurred in the SSL library.
+     |
+     | PING ssl://www.alice.org:8443 (127.0.0.1) 0(0) bytes of data.
+     | 000000 byte from www.alice.org:8443 ssl_seq=001 time=2.75 ms	 [1] SSL.CONNECT.HANDESHAKE.SSL.ERROR fail.
+
+      	
+     For the time being, the exact error I can read messages going to look into the shell server 
+
+     X --- server --- X
+
+     | ACCEPT
+     | ERROR
+     | 11629:error:1408A0C1:SSL routines:SSL3_GET_CLIENT_HELLO:no shared cipher:s3_srvr.c:1006:
+     | shutting down SSL
+     | CONNECTION CLOSED
+      
+     See http://www.openssl.org/docs/apps/ciphers.html
+
+
+
+
+
+     
+0x6. HTTP Connection
+
+     0x6.1 Examples HTTP Connection
+
+     ___NOT__SUPPORTED__ in this version
+
+
+
+0x7. HTTP Over SSL Connection
+
+     0x7.1 Examples HTTPS Connection 
+
+ 
+     jack0e@debian:~/Desktop/myTCPClient/src$ ../bin/myTCPClient --connect https://www.fornieditore.com:443
+
+     Universal Client TCP version 0.0.4
+     Raffaele Granito (c) 2008 Licence GPLv2
+
+     connecting to https://www.fornieditore.com:443/ ... 
+     The client did not specify its digital identity
+     The client did not specify any truststore (null) *Warning*
+     The client has proposed the following ciphersuite +ALL *Warning*
+     TCP connection... ok
+     SSL::Context::create context client... ok
+     SSL::Handeshake::Getting version on server... [TLSv1] ok
+     SSL::Handeshake::Getting ciphersuite proposals... [DHE-RSA-AES256-SHA:DHE-DSS-AES256-SHA:
+     AES256-SHA:EDH-RSA-DES-CBC3-SHA:EDH-DSS-DES-CBC3-SHA:DES-CBC3-SHA:DES-CBC3-MD5:DHE-RSA-AES128-SHA:
+     DHE-DSS-AES128-SHA:AES128-SHA:RC2-CBC-MD5:RC4-SHA:RC4-MD5:RC4-MD5:EDH-RSA-DES-CBC-SHA:
+     EDH-DSS-DES-CBC-SHA:DES-CBC-SHA:DES-CBC-MD5:EXP-EDH-RSA-DES-CBC-SHA:EXP-EDH-DSS-DES-CBC-SHA:
+     EXP-DES-CBC-SHA:EXP-RC2-CBC-MD5:EXP-RC2-CBC-MD5:EXP-RC4-MD5:EXP-RC4-MD5] ok
+     SSL::Handeshake::Getting ciphersuite negotiated... [DHE-RSA-AES256-SHA] ok
+     +The symmetric encryption algorithm used is implemented in the following versions [TLSv1/SSLv3]
+     +The symmetric encryption algorithm used provides provides key length of [256]
+     SSL::Handeshake... ok
+     SSL::ServerAuthication::Receive and verify identity... ko
+     SSL::ServerAuthication::Error OpenSSL X509_V_ERR_UNABLE_TO_GET_ISSUER_CERT_LOCALLY
+     The issuer certificate of a locally looked up certificate could
+     not be found. This normally means that the list of trusted certificates
+     is not complete.
+
+     .----------------------------------------.
+     |                                        |
+     |        Certificate X.509 Server        |
+     |                                        |
+     '----------------------------------------'
+     Version             | 2
+     Serial Number       | -1
+     Signature Type      | 0
+     Issuer              | /C=ZA
+                         | /ST=Western Cape
+                         | /L=Cape Town
+                         | /O=Thawte Consulting cc
+                         | /OU=Certification Services Division
+                         | /CN=Thawte Premium Server CA
+                         | /emailAddress=premium-server@thawte.com
+     not Before          | 26/05/08 00:00
+     not After           | 05/06/09 23:59
+     Subject             | /C=IT
+                         | /ST=BOLOGNA
+                         | /L=Sala Bolognese
+                         | /O=ARNALDO FORNI EDITORE SRL
+                         | /CN=www.fornieditore.com
+     Type                | 4145
+
+
+     Server Request... ok
+
+     [Richiesta Server inviata]
+     GET / HTTP/1.0
+     User-Agent: myClientTCP
+     Host: www.fornieditore.com:443
+
+
+     Server Response... ok
+
+     [Risposta Server ricevuta]
+     HTTP/1.1 302 Found
+     Date: Sat, 25 Oct 2008 23:18:33 GMT
+     Server: Apache/2.0.54 (Debian GNU/Linux) mod_ssl/2.0.54 OpenSSL/0.9.7k
+     Location: http://www.fornieditore.com/
+     Content-Length: 212
+     Connection: close
+     Content-Type: text/html; charset=iso-8859-1
+
+     <!DOCTYPE HTML PUBLIC "-//IETF//DTD HTML 2.0//EN">
+     <html><head>
+     <title>302 Found</title>
+     </head><body>
+     <h1>Found</h1>
+     <p>The document has moved <a href="http://www.fornieditore.com/">here</a>.</p>
+     </body></html>
+
+
+     SSL disconnect... ok
+     TCP disconnect... ok

@@ -1,0 +1,145 @@
+=======================================================
+myTCPClient
+------------
+Universal TCP Client
+=======================================================
+
+[ C h a n g e L O G ] 
+
+
+
+
+[Release 0.0.1]
+
+
+        - First version.
+
+
+~~~
+
+[Release 0.0.2] 
+
+
+        >> Generic Protocol 
+
+        - Implemented switch parameters 
+          --connect <stringConnection>
+          stringConnection -> protocol://host:port/path/resource?queryString
+
+        - add switch 
+          --debug {+protocol1+protocol2...+protocolN}]
+          --help
+          --version
+
+
+        >> SSL Protocol
+
+        - Implemented switch parameters for keystore 
+          (private key and certificate identity), 
+          keystore protection password, and truststore   
+          --keystore
+          --keystore password
+          --trustore
+
+
+~~~
+
+[Release 0.0.3]
+
+
+        >> Generic Protocol
+
+        - add switch for get arameter from configuration file
+          not active, for future implementations of xml configuration file 
+          --config <filename>]
+
+
+        >> SSL Protocol 
+
+        - Implemented switch parameter for to set the 
+          cipher suite client: 
+          --ciphersuite {cipher1,cipher2,...,cipherN}]
+
+
+~~~
+
+[Release 0.0.4]
+
+
+        >> Build Procedure 
+
+        - add README, INSTALL, ChangeLOG, TODO, LICENSE 
+          for standard GNU.
+          clean code, remove some "segmentation error"  	
+          and modularized code  
+
+
+~~~
+
+[Release 0.0.5]  
+
+
+        >> Build Procedure 
+ 
+        - adherence to standard GNU: developed
+          configure script.
+
+
+        >> Generic Protocol
+
+        - Implemented switch parameters
+          --output-file <filename>
+          --max-request
+          --type-operation               
+          --message-language <language>
+          --message-type <type>
+          --message
+
+
+        >> SSL Protocol
+
+        - add parameter  switch --version-ssl to set 
+          version ssl. (ssl2|ssl3)
+          --ssl-version SSLv2|SSLv3 -> SSLv2|3_client_method();
+
+        - add parameter switch --ssl-ciphersuite-server-scan
+          for simulate get list cipher suite on server ssl
+          --ssl-ciphersuite-server-scan {On|Off}]
+
+        - mutual authentication
+
+        - improved ssl support.
+          Analysis does not stop when an error occurs. 
+          Recovers much information as possible
+          Informatio Leak 
+
+
+        >> TIBCO EMS Protocol
+
+        - add TIBCO EMS protocol support 
+          only open ed close session methods in this release 
+
+        - add switch parameter per authentication and authorization [AAA] 
+          --auth-user <user>
+          --auth-password <password> 
+
+
+~~~
+
+[Release 0.0.6] --- in progress --- 
+
+
+        >> Generic Protocol
+
+        - Implemented switch parameters
+          --tcp-receive-timeout <seconds>
+
+
+
+
+
+
+
+      ____EOF_____
+
+

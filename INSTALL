@@ -1,0 +1,223 @@
+=======================================================
+myTCPClient
+------------
+Universal TCP Client
+=======================================================
+
+* Get the source package at this url: http://granito.ork.uk 
+  or https://savannah.gnu.org/projects/mytcpclient/ 
+
+* Download the file and copy it in /tmp/ or where you want    
+  |jack0e@jack0e-laptop:/tmp$ ls
+  |myTCPClient.0.0.5.tar.gz        
+
+* You can to open the package for example using GNU tar and GNU gzip 
+  This operazione make a new directory (myTCPClient)
+  |jack0e@jack0e-laptop:/tmp$ tar xfvz myTCPClient.0.0.5.tar.gz 
+  |myTCPClient/
+  |myTCPClient/identity/
+  |myTCPClient/doc/
+  |myTCPClient/doc/hacking-note.txt
+  |myTCPClient/ChangeLog
+  |myTCPClient/TODO
+  |myTCPClient/bin/
+  |myTCPClient/bin/myTCPClient
+  |myTCPClient/src/
+  |myTCPClient/src/myTCPClient.c
+  |myTCPClient/src/conf/
+  |myTCPClient/src/conf/include/
+  |myTCPClient/src/conf/include/conf.h
+  |myTCPClient/src/conf/conf.c
+  |myTCPClient/src/include/
+  |myTCPClient/src/include/myTCPClient.h
+  |myTCPClient/src/Makefile
+  |myTCPClient/src/tmp/
+  |myTCPClient/src/tcp/
+  |myTCPClient/src/tcp/include/
+  |myTCPClient/src/tcp/include/tcp.h
+  |myTCPClient/src/tcp/tcp.c
+  |myTCPClient/src/ssl/
+  |myTCPClient/src/ssl/include/
+  |myTCPClient/src/ssl/include/ssl.h
+  |myTCPClient/src/ssl/ssl.c
+  |myTCPClient/src/client/
+  |myTCPClient/src/client/include/
+  |myTCPClient/src/client/include/client.h
+  |myTCPClient/src/client/client.c
+  |myTCPClient/conf/
+  |myTCPClient/conf/myTCPClient.conf
+  |myTCPClient/README
+  |myTCPClient/INSTALL
+  |myTCPClient/LICENSE
+
+* change directory in myTCPClient
+  |jack0e@jack0e-laptop:/tmp$ cd mytcpclient-0.0.5 
+
+* Execute configure script for
+  generate the Makefile. You must change INCLUDE and
+  LIB variable for found OpenSSL lib and header
+  |jack0e@jack0e-laptop:~/tmp/mytcpclient-0.0.5$ export LDFLAGS="-L<PATH_OPENSSL>"
+  |jack0e@jack0e-laptop:~/tmp/mytcpclient-0.0.5$ export CPPFLAGS="-I<PATH_OPENSSL>" 
+  for example
+  |jack0e@jack0e-laptop:~/tmp/mytcpclient-0.0.5$ export CPPFLAGS="-I/home/jack0e/openssl-1.0.0e/include/"
+  |jack0e@jack0e-laptop:~/tmp/mytcpclient-0.0.5$ export LDFLAGS="-L/home/jack0e/openssl-1.0.0e/" 
+
+
+  If configure script not found they (see crypto, ssl in  
+  confugure script output)  
+  |jack0e@jack0e-laptop:~/tmp/mytcpclient-0.0.5$ ./configure
+  |checking for gcc... gcc
+  |checking for C compiler default output file name... a.out
+  |checking whether the C compiler works... yes
+  |checking whether we are cross compiling... no
+  |checking for suffix of executables... 
+  |checking for suffix of object files... o
+  |checking whether we are using the GNU C compiler... yes
+  |checking whether gcc accepts -g... yes
+  |checking for gcc option to accept ISO C89... none needed
+  |checking for a BSD-compatible install... /usr/bin/install -c
+  |checking whether build environment is sane... yes
+  |checking for a thread-safe mkdir -p... /bin/mkdir -p
+  |checking for gawk... gawk
+  |checking whether make sets $(MAKE)... yes
+  |checking for style of include used by make... GNU
+  |checking dependency style of gcc... gcc3
+  |checking for ranlib... ranlib
+  |checking for main in -lcrypto... yes      <<<<< found >>>>>
+  |checking for main in -lpthread... yes     
+  |checking for main in -lssl... yes         <<<<< found >>>>> 
+  |checking for main in -ltibems... no
+  |checking how to run the C preprocessor... gcc -E
+  |checking for grep that handles long lines and -e... /bin/grep
+  |checking for egrep... /bin/grep -E
+  |checking for ANSI C header files... yes
+  |checking for sys/types.h... yes
+  |checking for sys/stat.h... yes
+  |checking for stdlib.h... yes
+  |checking for string.h... yes
+  |checking for memory.h... yes
+  |checking for strings.h... yes
+  |checking for inttypes.h... yes
+  |checking for stdint.h... yes
+  |checking for unistd.h... yes
+  |checking netdb.h usability... yes
+  |checking netdb.h presence... yes
+  |checking for netdb.h... yes
+  |checking netinet/in.h usability... yes
+  |checking netinet/in.h presence... yes
+  |checking for netinet/in.h... yes
+  |checking for stdlib.h... (cached) yes
+  |checking for string.h... (cached) yes
+  |checking sys/socket.h usability... yes
+  |checking sys/socket.h presence... yes
+  |checking for sys/socket.h... yes
+  |checking for stdlib.h... (cached) yes
+  |checking for GNU libc compatible malloc... yes
+  |checking for gethostbyname... yes
+  |checking for memset... yes
+  |checking for socket... yes
+  |checking for strcasecmp... yes
+  |configure: creating ./config.status
+  |config.status: creating Makefile
+  |config.status: creating src/client/Makefile
+  |config.status: creating src/client/common/output/Makefile
+  |config.status: creating src/client/protocol/ems/Makefile
+  |config.status: creating src/client/protocol/http/Makefile
+  |config.status: creating src/client/protocol/ssl/Makefile
+  |config.status: creating src/client/protocol/tcp/Makefile
+  |config.status: creating src/client/protocol/tems/Makefile
+  |config.status: creating src/frontend/Makefile
+  |config.status: creating src/frontend/conf/Makefile
+  |config.status: creating src/frontend/param/Makefile
+  |config.status: creating config.h
+  |config.status: config.h is unchanged
+  |config.status: executing depfiles commands
+
+* Now, You can build. 
+  |jack0e@jack0e-laptop:/tmp/mytcpclient-0.0.5$ make
+  |__CUT__ too long ;)
+  | gcc  -g -O2   -o myTCPClient myTCPClient.o 
+  |      ../../src/frontend/conf/conf.o 
+  |      ../../src/frontend/param/param.o 
+  |      ../../src/client/client.o 
+  |      ../../src/client/common/output/output.o 
+  |      ../../src/client/protocol/tcp/tcp.o 
+  |      ../../src/client/protocol/ssl/ssl.o 
+  |      ../../src/client/protocol/http/http.o 
+  |      ../../src/client/protocol/ems/ems.o 
+  |      ../../src/client/protocol/tems/tems.o 
+  |            -lssl -lcrypto -lssl -lpthread -lcrypto 
+  | make[2]: Leaving directory `/tmp/mytcpclient-0.0.5/src/frontend'
+  | make[2]: Entering directory `/tmp/mytcpclient-0.0.5'
+  | make[2]: Leaving directory `/tmp/mytcpclient-0.0.5'
+  | make[1]: Leaving directory `/tmp/mytcpclient-0.0.5'
+
+
+* Look the parameter with switch --help
+  |jack0e@jack0e-laptop:~/tmp/mytcpclient-0.0.5$ src/frontend/myTCPClient --help
+  |Universal Client TCP version 0.0.5
+  |
+  | formato: myClientTCP 
+  |     [-c |--connect] protocol://host:port/path/resource?queryString
+  |     [-U |--auth-user <user>] [-P|--auth-password]
+  |                   [-k |--keystore <filename>] [-p|--password password]
+  |                   [-t |--truststore <filename>
+  |                   [-C |--ciphersuite {cipher1,cipher2,...,cipherN}]
+  |                   [-s |--ssl-version <version>]
+  |                   [-T |--type-operation <type>]
+  |                   [-Ml|--message-language <language>]
+  |                   [-Mt|--message-type <type>]
+  |                   [-M |--message <text>]
+  |                   [-S |--ssl-ciphersuite-server-scan {On|Off}]
+  |                   [-m |--max-request <max-value>]
+  |                   [-o |--output-file <filename>]
+  |                   [-d |--debug {+protocol1+protocol2...+protocolN}]
+  |       myClientTCP [-f |--config <filename>]
+  |       myClientTCP [-h |--help]
+  |       myClientTCP [-v |--version]
+  |
+  |
+  | TCP client to measure the degree of security of a connection.
+  | List of parameters with a small description:
+  |
+  |  -c,--connect          Connection string. The protocol are supported: tcp, ssl  and
+  |                        https, ems, emss. Hostname can be set by specifying  the  IP
+  |                        or the DQFN.                                                
+  |  -U,--auth-user [user-id] -P,--auth-password [password]                            
+  |                        Some server implementations require user name  and  password
+  |                        to authenticate the user.                                   
+  |  -k,--keystore [PEM]   PEM file that is contained identity of the client ( private,
+  |                        certificate ).  The  private  key  must  be  encrypted form.
+  |  -p,--password         Used to decrypt the private key in keystore.
+  |  -t,--truststore [PEM] PEM file that contains the trusted CA, the only ones who can
+  |                        vouch for the identity of the server.
+  |  -c,--ciphersuite {cipher1,cipher2,...,cipherN}
+  |                        Ciphersuite  list  of  proposals  to the server, in order of
+  |                        preference.   The  values  are  separated  with  no  spaces.
+  |                        Complete List of supported cipher:NULL-{MD5|SHA},RC2-CBC-MD5
+  |                        RC4-{MD5|SHA}, EXP-RC2-CBC-MD5, EXP-RC4-MD5, EXP-DES-CBC-SHA
+  |                        DES-CBC-{MD5|SHA},DES-CBC3-{MD5|SHA}, AES128-SHA, AES256-SHA
+  |  -s,--ssl-version version
+  |                        Complete List of version supported: SSLv2|SSLv3|TLSv1
+  |  -T,--type-operation {operation-1|operation-2|...|operation-N}]
+  |  -Ml,--message-language [language]
+  |  -Mt,--message-type {type-1|type-2|...|type-N}]
+  |  -M,--message message
+  |  -S,--ssl-ciphersuite-server-scan
+  |  -m,--max-request max-request
+  |  -o,--output-file      ...
+  |  -d,--debug            ...
+  |  -f,--config [filename]
+  |                        Configuration file, as an alternative to the  parameters  on
+  |                        the command line. [function not yet implemented]
+  |  --help                Print this help and quit.
+  |  --version             Print the version and quit.
+  |
+  |Exit to 0 if everything is OK, -1 if there is a problem.
+  |Report bugs to <raffaele.granito@tiscali.it>.
+
+
+* In the doc/UserManual.txt file are some examples of use. 
+
+__EOF__
+ 

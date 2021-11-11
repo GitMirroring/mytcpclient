@@ -1,0 +1,9 @@
+Exception: STATUS_ACCESS_VIOLATION at eip=6115B6B6
+eax=00403040 ebx=D1C8CDCE ecx=00403044 edx=612AEDA8 esi=2E373231 edi=612AED66
+ebp=0062CC68 esp=0062CC30 program=C:\Users\37502307\Desktop\GASecuritySoftware\cygwin32\home\37502307\_mytcpclient\mytcpclient-0.0.5r5\doc\hacking.note\timeoutSocket.memo\client-2.exe, pid 10972, thread main
+cs=0023 ds=002B es=002B fs=0053 gs=002B ss=002B
+Stack trace:
+Frame     Function  Args
+0062CC68  6115B6B6 (00000004, 0062CC8C, 200000D0, 0000006E)
+0062CD18  61007A27 (00000000, 0062CD74, 61006A20, 00000000)
+End of stack trace

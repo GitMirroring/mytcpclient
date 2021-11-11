@@ -1,0 +1,63 @@
+=======================================================
+myTCPClient
+------------
+Universal TCP Client
+======================================================= 
+
+Programmed by Raffaele Granito 
+Web: http://granito.org.uk (80|10080 port ;) 
+Mail: raffaele.granito@tiscali.it 
+
+
+[[[Disclaimer]]]
+
+I started because I was studying the SOCKET.
+I continued because to use the OpenSSL API was not very difficult
+I wanted to see if SSL was configured correctly on some network services
+I discovered HTTP, RFC, and then more ...
+a new world to explore ;) 
+
+
+[[[About]]]
+
+It is a universal client: frontend 
+and easy extended backend.
+
+
+[[[Requirements]]]
+
+GNU/Linux
+OpenSSL 
+GCC
+Make
+
+
+[[[Installation]]]
+
+[Step 1] Install OpenSSL (lib and header), GCC and Make package.  
+
+[Step 2] Get and copy package myTCPClient in temp directory, 
+         and open it. (tar xfvz myTCPClient-$(versione).tar.gz)
+
+[Step 3] You change directory in $tmpdir/myTCPClient/src 
+         directory (cd myTCPClient/src)
+
+[Step 4] Set header and lib OpenSSL path in the Makefile. 
+         (im sorry. there isnt configure script too) 
+[Step 5] Run make for build 
+
+[Spep 6] In $tmpdir/myTCPClient/bin there is a binary static. 
+         You can copy where you like it.  
+
+[Step 7] You can starting "./myTCPClient --help"  
+     
+Read INSTALL document for more information about intallation.
+Read doc/UserManual.txt
+
+
+happy hacking. ;) 
+
+
+__EOF__ 
+
+

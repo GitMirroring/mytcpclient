@@ -1,0 +1,6 @@
+Metodo per trasmettere file binari (non editabili)
+http://it.wikipedia.org/wiki/Base64
+
+~~~~~
+
+

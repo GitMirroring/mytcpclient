@@ -1,0 +1,57 @@
+Frontend. myTCPClient.
+
+STEP 1. 
+
+Si limita a prendere le stringhe passate in input (argv e argc) 
+assieme a __frontend_name__ e __frontend_version__ e passarlo 
+alla funzione ParametriCheck(). Il parametro di questa funzione 
+è definita in frontend|param|include|param.h.
+
+
+STEP 2. 
+
+L'output della funzione ParametriCheck viene passata poi alla 
+funzione ClientConnect (invocazione client) il prototipo di 
+questa funzione è in client|include|common.h
+
+
+     myTCPClient.c 
+       \
+       '---o myTCPClient.h  /* definizione di __frontend_name__, 
+       |                               __frontend_version__ */ 
+       |
+       '---o COST 'myTCPClient','0.0.5' /* non usa myTCPClient.h 
+       |                 per problemi infatti li son commentati */ 
+       |
+       '---o frontend|param|include|param.h /* Passo 1. ParametriCheck */ 
+       '---o client|common|include|common.h /* Passo 2. ClientConnect */          
+
+
+
+         
+     param.c
+       \
+       '--- client|common|include|common.h (client) /* per la 
+       |                        PrintMessage e GetDebugLevel */ 
+       |
+       '--- client|common|output|include|output.h (client)  
+       |
+       |
+       '--- conf.h (frontend) 
+       |
+       |
+       '--- param.h
+       '--- param_messages.h
+   
+
+
+Funzione ParametriCheck.
+
+Trasforma array (argc, argv) in input per client. Non fa alcuna logica e 
+fa uso di funzioni base del client quale PrintMessage e GetDebugLevel, 
+ed inoltre anche di funzioni di conf.h (frontend) che però secondo me 
+non usa ancora, ossia leggere parametri in un file di configurazione.
+
+
+
+  
