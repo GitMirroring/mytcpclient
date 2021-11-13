@@ -119,7 +119,7 @@ extern struct tClientConnect EMSClientConnect ( struct tClientConnectParameter r
          |                                                                                             |
          '---------------------------------------------------------------------------------------------' */
          rClientConnect.return_code = 0;
-         rTCPConnect = TCPConnect(rClientConnectParameter.host, rClientConnectParameter.porta, debug_level);
+         rTCPConnect = TCPConnect(rClientConnectParameter.host, rClientConnectParameter.porta, rClientConnectParameter.TCPReceiveTimeout, debug_level);
          rClientConnect.TCPIp             = rTCPConnect.ip ;
          rClientConnect.TCPConnectMsg     = rTCPConnect.idmsg ;
          rClientConnect.TCPConnectMsgDesc = rTCPConnect.msgDesc ;

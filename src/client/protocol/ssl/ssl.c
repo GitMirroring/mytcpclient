@@ -387,7 +387,7 @@ SSLCreateContext ( char *keystore, char *password, char *truststore, char *ciphe
 | openssl precedenti alla 1.0.2o           |
 '------------------------------------------' */
 //#if (OPENSSL_VERSION_NUMBER < 0x100020ffL )
-         if ( strcmp ( sslversion, "SSLv2"   ) == 0 ) meth = SSLv2_method()   ; // deprecati da openssl 1.1.0 
+//         if ( strcmp ( sslversion, "SSLv2"   ) == 0 ) meth = SSLv2_method()   ; // deprecati da openssl 1.1.0 
          if ( strcmp ( sslversion, "SSLv3"   ) == 0 ) meth = SSLv3_method()   ; // deprecati da openssl 1.1.0 
          if ( strcmp ( sslversion, "TLSv1"   ) == 0 ) meth = SSLv23_method()  ; // deprecati da openssl 1.1.0
 //#else

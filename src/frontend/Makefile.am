@@ -45,6 +45,7 @@ $(top_builddir)/src/client/protocol/ssl/ssl.o     \
 $(top_builddir)/src/client/protocol/http/http.o   \
 $(top_builddir)/src/client/protocol/ems/ems.o     \
 $(top_builddir)/src/client/protocol/tems/tems.o   \
+-lm \
 -lpthread \
 -lssl \
 -lcrypto

@@ -59,6 +59,7 @@
 |  Descrizione: Intercetta i segnali (example Control^C).  | 
 |                                                          |
 '----------------------------------------------------------'*/
+/*
 static volatile sig_atomic_t keep_running = 1;
 void  INThandler(int sig)
 {
@@ -75,6 +76,7 @@ void  INThandler(int sig)
         signal(SIGINT, INThandler);
      getchar(); // Get new line character
 }
+*/
 
 /*
 .----------------------------------------------------------.
@@ -92,7 +94,8 @@ ClientConnect ( struct tClientConnectParameter rClientConnectParameter )
     | Intercettare i segnali (example Control+C) |
     | Invocazione funzione INThandler [...]      | 
     '--------------------------------------------' */
-    signal(SIGINT, INThandler);
+// NON FUNZIONA
+//    signal(SIGINT, INThandler);
 
     /*
     .------------------------------------------.
@@ -825,7 +828,8 @@ ClientConnect ( struct tClientConnectParameter rClientConnectParameter )
             |             Interruzione (control^C)              |
             |                                                   |
             '---------------------------------------------------' */
-            if (keep_running == 0) break; 
+// NON FUNZIONA
+//            if (keep_running == 0) break; 
 
 
             /*

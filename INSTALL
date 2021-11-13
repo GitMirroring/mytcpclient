@@ -54,8 +54,9 @@ Universal TCP Client
   |jack0e@jack0e-laptop:/tmp$ cd mytcpclient-0.0.5 
 
 * Execute configure script for
-  generate the Makefile. You must change INCLUDE and
-  LIB variable for found OpenSSL lib and header
+  generate the Makefile. You must 
+  1) Install header e lib OpenSSL (apt-get install libssl-dev)
+  2) change INCLUDE and LIB variable for found OpenSSL lib and header
   |jack0e@jack0e-laptop:~/tmp/mytcpclient-0.0.5$ export LDFLAGS="-L<PATH_OPENSSL>"
   |jack0e@jack0e-laptop:~/tmp/mytcpclient-0.0.5$ export CPPFLAGS="-I<PATH_OPENSSL>" 
   for example
